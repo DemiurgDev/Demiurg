@@ -209,7 +209,10 @@ came first, so all new UI was bilingual from day one; the legacy strings moved i
 passes (M19, M20). The model writes no sentences: it returns codes with numbers, and
 `src/ui/model-text.ts` words them (constellation flags: `src/ui/constellation.ts`).
 Number formatting follows the locale. Docs and new code comments are in English; German
-identifiers in data (`meer`, `kueste`) stay.
+identifiers in data (`meer`, `kueste`) stay. The language is fixed at page load: `?lang=`,
+then the choice of the header switch (browser storage), then the browser language. The switch
+reloads the page and leaves unsaved work to the draft (M28), so no view re-renders for it; the
+desktop shell lets the page reload itself and no other navigation.
 *Alternative:* a typed key catalog when a third language or outside translators arrive.
 
 ### Constellation inputs
@@ -224,11 +227,10 @@ the step it was calibrated with. `model.stepsPerYear` counts the steps of one Ea
 planet year of y Earth years takes `round(stepsPerYear · y)` steps, never fewer than 48 (4
 per month). Every table with one slot per step, and `ClimateResult.days`, has that length:
 365 only for a year like Earth's, 51 to 1863 across the sliders. The 12 months stay equal
-parts of the year. The guest-star cycle alone takes longer steps when it exceeds 40 000 of
-them; that makes it too cold, by tenths of a kelvin to several, near the threshold down to a
-false snowball (flagged red above 2 Earth days). *Alternative:* sub-steps inside 365 fixed
-slots keep the array lengths, but "day" is then no day and a short year steps finer than the
-calibration.
+parts of the year. The guest-star cycle is stepped the same way however long it is (up to about
+190 000 steps at the slider corners; M28 dropped a budget of 40 000, beyond which longer steps
+made the cycle too cold). *Alternative:* sub-steps inside 365 fixed slots keep the array
+lengths, but "day" is then no day and a short year steps finer than the calibration.
 
 As built (M16, `src/model/constellation.ts`, `validity.ts`): the year is √(a³/M) Earth
 years; **"a year" in every model output is the planet's own year** (guest period, moon

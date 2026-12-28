@@ -7,7 +7,7 @@ import { YEAR_S } from '../src/model/constants';
 import { deriveConstellation, keplerYears } from '../src/model/constellation';
 import { earthPreset, type Params } from '../src/model/params';
 import { ClimateSimulation } from '../src/model/simulation';
-import { cycleStepsPerYear, stepsPerPlanetYear } from '../src/model/timeaxis';
+import { stepsPerPlanetYear } from '../src/model/timeaxis';
 import { ringPreset } from '../src/presets/demo';
 
 /** Earth with a year of y Earth years and unchanged flux. */
@@ -89,17 +89,17 @@ describe('the step error no longer grows with the year', () => {
   });
 });
 
-describe('guest cycle: a budget of 40 000 steps', () => {
-  test.each([
-    // steps, cycle years, Earth years per year -> steps per year in the cycle
-    [365, 76, 1, 365], // 27 740 steps, untouched
-    [365, 300, 1, 133], // 40 000 / 300
-    [365, 1000, 1, 73], // floor: 5-day steps
-    [1863, 59, 5.103, 677], // 40 000 / 59
-    [1863, 200, 5.103, 373], // the floor in Earth days, not 73 steps of 25 days
-    [51, 2160, 0.139, 48], // the floor of 4 steps per month
-    [48, 5000, 0.05, 48], // never more than the full path takes
-  ])('%s steps, %s years of %s Earth years: %s', (steps, years, yearYears, expected) => {
-    expect(cycleStepsPerYear(steps, years, { yearYears })).toBe(expected);
+// M28 dropped the step budget of the cycle. With it, a cycle beyond 40 000 steps took longer ones, got colder, and
+// froze this world (global mean -47 °C) although the same world stepped by one day stays above freezing.
+describe('guest cycle: no step budget', () => {
+  test('ring at 2 AU with distant guests does not freeze over', () => {
+    const q = ringPreset();
+    Object.assign(q.guest, { enabled: true, semiMajorAU: 49.5, cyclePhase: 0 });
+    q.planet.semiMajorAU = 2;
+    q.sun.luminosity = 3.92;
+    const sim = new ClimateSimulation(q);
+    sim.run();
+    expect(sim.cycleYears * sim.days).toBeGreaterThan(40000);
+    expect(Math.min(...sim.cycle!.globalT)).toBeGreaterThan(-10);
   });
 });

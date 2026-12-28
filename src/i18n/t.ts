@@ -1,24 +1,39 @@
 // i18n core. Contract: gettext style. The German source text is the key: t('deutscher Text', params).
 // German is the default language; English comes from the dictionary in en.ts and falls back to the
 // German text when an entry is missing (npm run i18n:check reports such gaps for migrated files).
-// The language is fixed at page load: ?lang=de|en wins, then navigator.language, then German. There is no
-// live switch, so views do not need to re-render. Parameters are written {name} and filled from params.
+// The language is fixed at page load: ?lang=de|en wins, then the choice stored by the header switch (browser storage,
+// key LANG_KEY), then navigator.language, then German. The switch reloads the page (src/main.ts), so views do not
+// need to re-render. Parameters are written {name} and filled from params.
 import { EN } from './en';
 
 export type Lang = 'de' | 'en';
 
-/** Pure resolution of the language from a query string and a browser language tag (testable without DOM). */
-export function resolveLang(search: string, navLang: string | undefined): Lang {
+export const LANG_KEY = 'demiurg.lang';
+
+/** Pure resolution of the language from a query string, a browser language tag and the stored choice (testable without DOM). */
+export function resolveLang(search: string, navLang: string | undefined, stored?: string | null): Lang {
   const q = new URLSearchParams(search).get('lang')?.toLowerCase();
   if (q === 'de' || q === 'en') return q;
+  if (stored === 'de' || stored === 'en') return stored;
   const n = (navLang ?? '').toLowerCase();
   if (n.startsWith('en')) return 'en';
   return 'de';
 }
 
+/** Only in a page: Node has a localStorage of its own that warns when read. Blocked storage counts as no choice. */
+function storedLang(): string | null {
+  if (typeof location === 'undefined') return null;
+  try {
+    return localStorage.getItem(LANG_KEY);
+  } catch {
+    return null;
+  }
+}
+
 let lang: Lang = resolveLang(
   typeof location !== 'undefined' ? location.search : '',
   typeof navigator !== 'undefined' ? navigator.language : undefined,
+  storedLang(),
 );
 
 export const getLang = (): Lang => lang;

@@ -45,7 +45,7 @@ milestone must know under "Notes" in that file.
 | [M25](milestones/M25.md) | Time axis in Earth days: the step count follows the year | S | M16 | done |
 | [M26](milestones/M26.md) | Winds for the moisture layers | L | M18, M23 | done |
 | [M27](milestones/M27.md) | File format: world seed and layer registry | M | M22 | done |
-| [M28](milestones/M28.md) | Last changes before 0.1.0 | M | M22, M26, M27 | todo |
+| [M28](milestones/M28.md) | Last changes before 0.1.0 | M | M22, M26, M27 | done |
 
 Order of work: guard rails first, then one vertical slice (world file → map core → globe →
 painting → saving → desktop shell → recompute → 2D temperature → countries → plugin → links),

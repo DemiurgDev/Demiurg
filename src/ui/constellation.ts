@@ -39,9 +39,7 @@ export function flagText(f: ValidityFlag): string {
         limit: fmtNum(v.limitAU, 2),
       });
     case 'coarseStep':
-      return v.cycleYears > 0
-        ? t('Der Gaststern-Zyklus ({years} Jahre) rechnet mit Schritten von {step} Erdtagen statt einem: Zykluskurve und gezeigtes Jahr können dadurch zu kalt sein. In Testrechnungen bewohnbarer Welten in 1 AE waren es im globalen Mittel etwa 0,2 bis 1,3 K und in einzelnen Monaten und Breiten bis etwa 11 K, bei anderem Abstand oder leichteren Gaststernen mehrere K im globalen Mittel. Nahe der Kippschwelle kann die Welt fälschlich vereisen.', { years: fmtNum(v.cycleYears, 0), step: fmtNum(v.stepDays, 1) })
-        : t('Ein Zeitschritt dauert {step} Erdtage ({steps} Schritte je Jahr, Eichung: ein Erdtag): Der Jahresgang wird um mehrere K ungenau, am stärksten in hohen Breiten.', { step: fmtNum(v.stepDays, 1), steps: fmtNum(v.steps, 0) });
+      return t('Ein Zeitschritt dauert {step} Erdtage ({steps} Schritte je Jahr, Eichung: ein Erdtag): Der Jahresgang wird um mehrere K ungenau, am stärksten in hohen Breiten.', { step: fmtNum(v.stepDays, 1), steps: fmtNum(v.steps, 0) });
     case 'moonHill':
       return t('Ein Mond in {a} km Abstand liegt außerhalb der stabilen Zone bis {limit} km (knapp die Hälfte des Hill-Radius): Der Stern würde ihn dem Planeten entreißen.', {
         a: fmtNum(v.aKm, 0),

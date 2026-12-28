@@ -3,7 +3,7 @@
 // the IPC calls of preload.ts (open, save, saveAs, takePending, and the four of the recent-files list), whose logic
 // is host.ts (granted paths, temp-plus-rename; the list is recent.ts, kept in the user-data dir); every request for a file: URL outside dist/ is cancelled, so the page cannot read other files.
 // One instance per user-data dir: a second launch hands its .world argument to the running window (event
-// "demiurg:pending", also when it comes before the window exists) and quits. The page may not navigate, open
+// "demiurg:pending", also when it comes before the window exists) and quits. The page may only reload itself; it may not navigate elsewhere, open
 // windows, ask for permissions or load anything from the network. Switches: --user-data-dir=<dir> (tests, a
 // portable install) and DEMIURG_HIDE_WINDOW=1 (tests: the window stays hidden and keeps rendering).
 // Not captured: no prompt on closing with unsaved changes (the draft keeps them), no menu.
@@ -71,7 +71,10 @@ function createWindow(): void {
   });
   win.on('page-title-updated', (e) => e.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  // the only navigation is the page loading itself again (the language switch)
+  win.webContents.on('will-navigate', (e) => {
+    if (e.url.split(/[?#]/)[0] !== pathToFileURL(INDEX).href) e.preventDefault();
+  });
   win.on('closed', () => (win = null));
   void win.loadFile(INDEX);
 }

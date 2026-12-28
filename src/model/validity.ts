@@ -7,18 +7,10 @@
 //   offMainSequence  luminosity more than a factor 2 away from M⁴ (the relation itself scatters by about 1.6)
 //   tidalLock        distance inside the tidal-lock radius (constellation.ts): the model keeps a rotating planet
 //                    with zonal means, a locked one has a day side and a night side
-//   coarseStep       a time step above 2 Earth days. The year itself is stepped in about one Earth day whatever its
-//                    length (timeaxis.ts), so two cases are left, told apart by `cycleYears`:
-//                    > 0: the guest-star cycle beyond its step budget (at 1 AU from about 220 years on). Always
-//                    red: a coarser step has a colder climate of its own, and the cycle drifts there from the
-//                    spin-up's. Measured against the full cycle, habitable ringed worlds, flux held, 2.1 to 2.8 d:
-//                    at 1 AU 0.2 to 1.3 K in the global mean and up to 11 K in a single month of a band; at other
-//                    distances up to 5 K global; with the lightest guests (3.9 d) 5 K at 1 AU; near the snowball
-//                    threshold a false snowball. The cycle's curve and the shown year share the error, except the
-//                    year the cycle starts with (phase 0.5), which has none
-//                    0: model.stepsPerYear set by hand to fewer steps. Red above 3.5 d; measured at Earth's year
-//                    against four times the steps: with 3 d up to 5 K in a band's annual mean and 7 K in its coldest
-//                    or warmest month, with 5 d 5 and 8 K
+//   coarseStep       a time step above 2 Earth days. A year is stepped in about one Earth day whatever its length
+//                    (timeaxis.ts), so this is left for model.stepsPerYear set by hand to fewer steps. Red above
+//                    3.5 d; measured at Earth's year against four times the steps: with 3 d up to 5 K in a band's
+//                    annual mean and 7 K in its coldest or warmest month, with 5 d 5 and 8 K
 //   moonHill         a moon farther out than the stable prograde zone, 0.49 Hill radii · (1 − 1.03 e)
 //                    (Domingos, Winter & Yokoyama 2006, without the moon's own eccentricity)
 //   guestReference   guest stars on while star mass or distance differ from the reference: the limits used for them
@@ -29,11 +21,10 @@
 // Neither here nor there: the star's lifetime, flares, the spectrum.
 import { AU_KM, DEG, M_SUN_KG } from './constants';
 import { STAR_MASS_MAX, STAR_MASS_MIN, deriveConstellation, mainSequenceLuminosity, tidalLockAU } from './constellation';
-import { deriveGuest } from './guest';
 import { deriveMoons } from './moons';
 import type { Params } from './params';
 import { derivePlanet } from './planet';
-import { cycleStepsPerYear, cycleYears, stepsPerPlanetYear } from './timeaxis';
+import { stepsPerPlanetYear } from './timeaxis';
 
 export type ValidityCode = 'massRange' | 'offMainSequence' | 'tidalLock' | 'coarseStep' | 'moonHill' | 'guestReference';
 
@@ -44,7 +35,7 @@ export interface ValidityFlag {
   values: Record<string, number>;
 }
 
-/** Step lengths in Earth days above which a step is flagged yellow and red; in the guest cycle red from the first on. */
+/** Step lengths in Earth days above which a step is flagged yellow and red. */
 export const COARSE_STEP_DAYS = 2;
 export const VERY_COARSE_STEP_DAYS = 3.5;
 /** Factor between the luminosity and the main-sequence value for the mass above which it is flagged. */
@@ -72,14 +63,7 @@ export function constellationFlags(p: Params): ValidityFlag[] {
   const steps = stepsPerPlanetYear(p, c);
   const stepDays = c.yearDays / steps;
   if (stepDays > COARSE_STEP_DAYS) {
-    out.push({ code: 'coarseStep', level: stepDays > VERY_COARSE_STEP_DAYS ? 'rot' : 'gelb', values: { stepDays, steps, cycleYears: 0 } });
-  }
-  if (p.guest.enabled) {
-    const years = cycleYears(deriveGuest(p.guest, c).periodYears);
-    const cycleSteps = cycleStepsPerYear(steps, years, c);
-    if (cycleSteps < steps && c.yearDays / cycleSteps > COARSE_STEP_DAYS) {
-      out.push({ code: 'coarseStep', level: 'rot', values: { stepDays: c.yearDays / cycleSteps, steps: cycleSteps, cycleYears: years } });
-    }
+    out.push({ code: 'coarseStep', level: stepDays > VERY_COARSE_STEP_DAYS ? 'rot' : 'gelb', values: { stepDays, steps } });
   }
   const pd = derivePlanet(p.planet);
   const moons = deriveMoons(p.moons, p.planet, pd, p.planet.obliquityDeg * DEG, c);

@@ -13,7 +13,8 @@
 // Öffnen give the same raster; 9 a checkpoint set loaded in the Prüfpunkte tab is saved with the world, comes back
 // with its source on reopening, and "Standard" removes it from the file; 10 recent files: after two more opens and a
 // restart without a file, the start screen lists them and one click opens the first; a deleted file leaves the list
-// with a note (header "Zuletzt"), and "Liste leeren" empties it. Page errors, console errors and any http(s)/ws
+// with a note (header "Zuletzt"), and "Liste leeren" empties it; 11 the header's language switch keeps an unsaved world and in-place saving,
+// and the choice outlives a restart. Page errors, console errors and any http(s)/ws
 // request fail the run.
 //   node scripts/app-smoke.mjs [--build] [--show] [--keep] [--exe PATH]
 //   --exe    test a packaged app (release/build/win-unpacked/Demiurg.exe) instead of the built shell. A packaged
@@ -108,7 +109,8 @@ async function main() {
   async function launch(file, startConfirms = []) {
     app = await _electron.launch({
       executablePath: electronExe,
-      args: [...shellArgs, `--user-data-dir=${udd}`, ...(file ? [file] : [])],
+      // --lang: the steps match German texts, whatever the machine's language is
+      args: [...shellArgs, `--user-data-dir=${udd}`, '--lang=de', ...(file ? [file] : [])],
       env: { ...env, DEMIURG_SMOKE_CONFIRM: JSON.stringify(startConfirms.map(([re, accept]) => ({ re: re.source, accept }))) },
       cwd: work,
       timeout: 60000,
@@ -342,6 +344,20 @@ async function main() {
     const listFile = JSON.parse(readFileSync(join(udd, 'recent-files.json'), 'utf8'));
     check(Array.isArray(listFile) && listFile.length === 0, 'the list file is not empty after "Liste leeren"');
     lines.push(`recent files: listed after a restart, first opened with one click and saved in place, deleted one dropped with a note, list cleared`);
+
+    // 11. the language switch: the reload keeps the unsaved world and the right to save in place; the choice outlives a restart
+    const pageLang = () => a.ev(() => `${navigator.language.slice(0, 2)} ${document.documentElement.lang}`);
+    const p11 = await a.paint(25);
+    check((await pageLang()) === 'de de', `before the switch the language is "${await pageLang()}"`);
+    await a.page.click('#lang');
+    await a.until('the English page', async () => (await pageLang()) === 'de en' && (await a.state()).name === 'fixture.world' && (await a.raster()) === p11.raster);
+    check((await a.state()).dirty, 'the language switch lost the unsaved state');
+    await save();
+    check(fileHashes(fixture).raster === p11.raster && !(await a.dlg()).length, 'after the language switch the file was not saved in place');
+    await app.close();
+    a = await launch(null);
+    await a.until('English after a restart', async () => (await pageLang()) === 'de en' && (await a.raster()) === p11.raster);
+    lines.push('language switch: English with the unsaved world, saved in place without a dialog, still English after a restart');
     check(!(await a.seen()).some((x) => x.startsWith('UNEXPECTED')), 'an unexpected message box came up');
     check(!problems.length, problems[0]);
     console.log(lines.join('\n'));

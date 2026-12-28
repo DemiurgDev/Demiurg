@@ -286,6 +286,21 @@ describe('DocumentManager', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(docs.draftError).toBe('quota exceeded');
   });
+
+  it('after a save whose draft write fails no older draft is left to come back', async () => {
+    const { docs, drafts, host } = setup(10);
+    paint(host);
+    docs.markDirty();
+    await docs.flushDraft();
+    vi.spyOn(drafts, 'save').mockRejectedValue(new Error('quota exceeded'));
+    host.world.elevation[0] = 5;
+    docs.markDirty();
+    await docs.flushDraft();
+    expect(await drafts.load()).toMatchObject({ dirty: true }); // unsaved work: the older draft is better than none
+    await docs.save();
+    await docs.flushDraft();
+    expect(await drafts.load()).toBeNull();
+  });
 });
 
 describe('model deviations through a saved world (recalibration)', () => {

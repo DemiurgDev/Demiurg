@@ -21,6 +21,10 @@ export async function sidebarLines(page) {
   });
 }
 
+// German words that must not appear in the English chrome (tab bar, header, presets, status). Proper names such as
+// Orrery or Azgaar are fine.
+export const STOP_DE = /Klima|Stabilität|Prüf|Gaststern|Globus|Himmel|Monde|Kalender|Annahmen|Eichung|Erde|Ringwelt|Voller Himmel|Sonne|Modell|rechnet|Jahre|Energiebilanz|Jahresgang|zonale|keine Karte|startet/i;
+
 // Umlauts, or a word that is German and not English. "Ring", "Planet", "Radius" are both and not listed.
 const GERMAN =
   /[äöüÄÖÜß]|(?<![\p{L}])(der|die|das|und|oder|nicht|ist|mit|für|von|bei|auf|ein|eine|einen|wird|werden|sind|zu|zum|nur|auch|wie|als|aus|siehe|kein|keine|Jahr|Jahre|Tag|Tage|Sonne|Hauptsonne|Stern|Mond|Monde|Breite|Masse|Dichte|Schwerkraft|Umfang|Herkunft|Annahme|Eichung|Offen|Referenz|Analyse|Erde|Meer|Wenn|Gaststern|AE|Tsd|Mio|gibt|es|ab|dem|den|des|im|noch|dann|mehr|sehr|unter|nach|vor|bis|pro|ohne|Wert|Werte)(?![\p{L}])/u;
@@ -49,8 +53,8 @@ export const STATES = [
   },
   // the guest star comes too close: the red approach warning
   { 'planet.semiMajorAU': 1, 'guest.enabled': true, 'guest.semiMajorAU': 22, 'guest.eccentricity': 0.85 },
-  // a long year with guest stars: the step-length flag
-  { 'planet.semiMajorAU': 2.5, 'sun.massMsun': 0.6, 'guest.enabled': true, 'guest.semiMajorAU': 60 },
+  // fewer steps by hand: the step-length flag
+  { 'model.stepsPerYear': 73 },
 ];
 
 // One piece of every warning of the sidebar (German): a state above must raise each of them.
@@ -58,7 +62,7 @@ const WARNINGS = [
   'Ab ~45°', 'instabil, die Achsneigung', 'Planetenbahn instabil', 'im Grenzbereich',
   'Kozai-Effekt: Planetenbahn', 'Oberflächenschwerkraft 2,00 g liegt', 'Nötige Dichte', 'Sternmasse 1,50 M☉ liegt',
   'weicht um mehr als das Doppelte', 'gebunden rotierend (Größenordnung)', 'Ein Mond in', 'Die Grenzwerte für Gaststerne',
-  'Erdtagen statt einem',
+  'Ein Zeitschritt dauert',
 ];
 
 /** Sets parameters and lets the sidebar redraw itself (the change handler of one of its own checkboxes). */

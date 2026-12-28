@@ -31,8 +31,8 @@ Everything runs on your own machine: no account, no server, no data sent anywher
 In **Obsidian**, the plugin shows the world as a globe in the sidebar. Opening a note turns the globe to its
 country, and a click on a country opens its note.
 
-The interface is German or English; it follows the language of the browser or system, and `?lang=en` or
-`?lang=de` overrides it.
+The interface is German or English. It follows the language of the browser or system until you switch it in the
+header; `?lang=en` or `?lang=de` in the address overrides both.
 
 ## Getting started
 

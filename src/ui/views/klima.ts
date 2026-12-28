@@ -72,7 +72,7 @@ function overview(r: ClimateResult, ref: ClimateResult | null): HTMLElement {
   );
   btn.addEventListener('click', () => store.checkStability());
   st.append(btn);
-  const open = el('button', undefined, t('Karte öffnen'));
+  const open = el('button', undefined, t('Stabilitätskarte öffnen'));
   open.title = t('Zeigt im Tab „Stabilität“, bei welcher Neigung und Leuchtkraft die Welt kippt.');
   open.addEventListener('click', () => document.querySelector<HTMLButtonElement>('#tabs button[data-tab="stabil"]')?.click());
   st.append(open);

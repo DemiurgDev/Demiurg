@@ -21,6 +21,9 @@ describe('language resolution', () => {
     expect(resolveLang('', 'fr-FR')).toBe('de');
     expect(resolveLang('', undefined)).toBe('de');
     expect(resolveLang('?lang=fr', 'en-US')).toBe('en'); // unknown value is ignored
+    expect(resolveLang('', 'de-DE', 'en')).toBe('en'); // the stored choice wins over the browser
+    expect(resolveLang('?lang=de', 'en-US', 'en')).toBe('de'); // the address wins over both
+    expect(resolveLang('', 'en-US', 'fr')).toBe('en'); // a stored value that is no language is ignored
   });
   test('without DOM the module starts in German', () => {
     expect(getLang()).toBe('de');

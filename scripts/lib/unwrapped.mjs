@@ -6,10 +6,11 @@
 // Markup is judged by what it shows: tags (but not their title, alt, aria-label), entities, placeholders and the
 // units °C, W/m², g/cm³ do not count. Never text: class names of el(), operands of a comparison, CSS selectors.
 // Not found: a single lowercase German word without umlaut that reaches the screen through a return value or a
-// variable. Unit symbols and formulas that are the same in both languages are listed in NEUTRAL.
+// variable. Unit symbols, formulas and the language names of the header switch, which are the same in both languages,
+// are listed in NEUTRAL.
 import { parseAst } from 'vite';
 
-const NEUTRAL = new Set(['R', 'R⊕', 'M☉', 'L☉', 'g', 'h', 'd', 'a', 'km', 'lx', '°C', 'g/cm³', 'W/m²', 'W/m²K', 'W·a/m²K', '% max', 'OLR A', 'OLR B', 'D ∝ R⁻¹', 'Köppen', 'Demiurg: {}', 'Demiurg: {}: {}', 'CSV', 'Welten/Beispiel.world', 'i']);
+const NEUTRAL = new Set(['R', 'R⊕', 'M☉', 'L☉', 'g', 'h', 'd', 'a', 'km', 'lx', '°C', 'g/cm³', 'W/m²', 'W/m²K', 'W·a/m²K', '% max', 'OLR A', 'OLR B', 'D ∝ R⁻¹', 'Köppen', 'Demiurg: {}', 'Demiurg: {}: {}', 'CSV', 'Welten/Beispiel.world', 'i', 'English', 'Deutsch']);
 const TEXT_KEYS = new Set(['label', 'tip', 'title', 'hint', 'text', 'unit', 'valueLabel', 'yLabel']);
 const TEXT_PROPS = new Set(['textContent', 'innerText', 'innerHTML', 'title', 'placeholder', 'ariaLabel', 'alt']);
 const TEXT_ATTRS = new Set(['title', 'placeholder', 'alt', 'aria-label']);

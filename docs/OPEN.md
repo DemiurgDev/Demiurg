@@ -16,8 +16,10 @@ Approvals and product questions that block milestones are in
 
 - **Before the first push:** `npm run -s docs` can only refuse vault note names that once appeared in the
   repository. Add others (one regular expression per line) to the untracked `docs-deny.local.txt`. (M21)
-- **Decided 2026-12-28:** a language switch in the UI before 0.1.0: [M28](milestones/M28.md). Today the language
-  is fixed at page load (`?lang=`, then the browser language). (M2)
+- **Program icon, before 0.1.0:** a picture is needed (square PNG, at least 256 × 256, better 1024 × 1024; own work or
+  free to publish under MIT; nothing from the private world). Then: keep the source in the repo, set it in
+  `electron-builder.yml`, and let `release:dry` assert that `Demiurg.exe` carries it and that the source is large
+  enough. Until then the app and the installer show Electron's default icon. (M22, M28)
 - **Any time, look at the Karte tab on a refined world with a few countries painted:** are borders in 14 km steps
   good enough, or is smoothed (anti-aliased) border drawing still wanted? Also not built: coarsening a world, a
   grid of its own per layer. And: refining flattens small painted islands (one 30 km dab of 100 m land keeps a
@@ -155,10 +157,8 @@ Approvals and product questions that block milestones are in
 - The smoke check `tabs` runs in the full run only with `--lang en`, so `check --full` leaves it out; run
   `npm run -s smoke -- --page tabs` after changing UI text. (M20)
 - Owner decision: the number fields of the sidebar are native `input type=number`, which the browser formats in
-  its own language, not in the UI language: they differ only when `?lang=` overrides the browser. Making them text
+  its own language, not in the UI language: they differ when the header switch or `?lang=` overrides the browser. Making them text
   fields would fix it and lose the spin buttons and arrow keys. (M19)
-- Decided 2026-12-28: the German button "Karte öffnen" in the Klima tab (it opens the Stabilität tab) becomes
-  "Stabilitätskarte öffnen": [M28](milestones/M28.md). (M6, M20)
 - The German UI writes some numbers with a decimal point (the tropics note of the Azgaar export, "Vollmond
   ≈ 0.25 lx", the custom thresholds); left as is, so that M20 changed no German text. (M20)
 - The German text of the station card names "Moskau, Kairo, Jakutsk", its table shows the English names of
@@ -169,12 +169,12 @@ Approvals and product questions that block milestones are in
   `release:dry` never runs the installer. (M22)
 - `.github/workflows/ci.yml` and `release.yml` have never run on GitHub, and no BRAT install was tried: there is
   no repository yet. (M22)
-- Decided 2026-12-28: the owner supplies a picture for the program icon; [M28](milestones/M28.md) builds it in.
-  Until then the app and the installer show Electron's default icon. (M22)
+- The language switch reloads the page, so like any reload it closes a new world that was never edited (the grid chosen
+  in "Neu" goes with it) and a read-only file of a newer version. (M28 review)
 - The `fine` smoke page fails now and then on the frame limit of the sea-level drag: a frame of 36.4 ms against
   33 ms in 2 of 8 whole smoke runs after M26, 0 of 4 on the commit before it, 0 of 4 with the page alone. No cause
   found (the drag computes no moisture); the limit lies between two and three frames of 12.1 ms, so one lost frame
-  breaks it. M28 needs `release:dry` green twice in a row. (M26 review, 2026-12-28)
+  breaks it. (M26 review, 2026-12-28)
 - `npm audit` reports 8 findings (1 high, `tar`) in electron-builder's build tools; nothing of them is shipped.
   Look again when electron-builder has a new release. (M22)
 
@@ -273,11 +273,10 @@ Approvals and product questions that block milestones are in
   0.41 K), its ice edge lies 2 to 4° nearer the equator, and single land bands there are up to 9 K colder in winter.
   The former 365 steps per year were nearer the fine-step result there. Known limit: the criterion
   the owner accepted on 2026-12-27 covers one Earth year and more; only a recalibration would remove it. (M25)
-- **Decided 2026-12-28: the step budget of the guest cycle goes ([M28](milestones/M28.md)).** Beyond 40 000 steps (at 1 AU guests from about 31 AU
-  on) the cycle takes longer steps and gets too cold: at 1 AU 0.2 to 1.3 K globally, at other distances or with
-  light guests up to 5 K, and `ring` at 2 AU freezes over falsely. Flagged red above 2 d only; at 1.8 d it is
-  already 0.5 K (1 AU) to 2.4 K (0.6 AU). Dropping the budget costs 0.8 to 1.4 s more per run with guests at 60 AU
-  and removes error and flag; recommended. (M25)
+- Without the step budget (M28) a run with guests at 60 AU takes about 0.9 s longer with the presets' guests and up to
+  about 1.9 s with light guests around a 0.6 M☉ star (the M28 brief allowed 1.5 s). The snowball margin there takes
+  25 to 35 s (before 9 to 15 s, by distance and machine load; the stability map, without guests, takes 40–50 s). It computes the whole guest cycle
+  for one year of it: stopping at that year would win most of it back. (M28)
 - L = M⁴ is too bright for K dwarfs (61 Cyg A: 0.24 instead of 0.15 solar luminosities). A better relation would
   also change the guest stars and so the goldens: owner decision. (M16)
 - The shown guest-star light (`fluxMax`, lux, full moons in sidebar and Gaststerne tab) is measured from the main

@@ -1,6 +1,6 @@
 import './style.css';
 import { fmtNum } from './i18n/format';
-import { getLang, t } from './i18n/t';
+import { getLang, LANG_KEY, t } from './i18n/t';
 import { earthPreset, type Params } from './model/params';
 import { constellationFlags } from './model/validity';
 import { BrowserFileStore, DocumentManager, ElectronFileStore, IdbDraftStore, type DesktopBridge } from './io';
@@ -325,6 +325,28 @@ docs.subscribe(() => {
   refreshAll();
   buildPresets();
 });
+// The language switch names the other language in that language. The page reloads in it; the draft carries unsaved
+// work across, so the reload waits for the draft write. After a failed write it stays if anything is unsaved, or if an
+// older draft is still there to come back over what is on screen.
+const langEl = document.getElementById('lang')!;
+const otherLang = getLang() === 'de' ? 'en' : 'de';
+langEl.textContent = otherLang === 'en' ? 'English' : 'Deutsch';
+langEl.lang = otherLang;
+langEl.addEventListener('click', async () => {
+  await docs.flushDraft();
+  if (docs.draftError && (docs.state.dirty || (await docs.peekDraft())))
+    return docbar.note('warn', [t('Die Sprache bleibt, weil der Entwurf nicht gespeichert werden konnte. Erst die Welt speichern, dann wechseln.')]);
+  const url = new URL(location.href);
+  url.searchParams.delete('lang'); // the address would win over the stored choice
+  try {
+    localStorage.setItem(LANG_KEY, otherLang);
+  } catch {
+    url.searchParams.set('lang', otherLang); // blocked storage: at least this page switches
+  }
+  if (url.href === location.href) location.reload();
+  else location.replace(url);
+});
+
 window.addEventListener('pagehide', () => void docs.flushDraft());
 document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void docs.flushDraft());
 

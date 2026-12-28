@@ -250,18 +250,22 @@ describe('guest stars and moons count the planet\'s years', () => {
     expect(mean(1) * (100 - 1)).toBeCloseTo(1, 3);
     expect(mean(2.5) * (100 - 6.25)).toBeCloseTo(1, 3);
   });
-  test('a long guest cycle is stepped coarsely, in steps of the planet\'s year, within the budget', () => {
+  test('a long guest cycle keeps the one-day step: its curve is the mean of the full year', () => {
     const p = skyPreset();
     p.guest.semiMajorAU = 80; // 462 Earth years
     p.planet.semiMajorAU = 1.21;
     const sim = new ClimateSimulation(p);
     sim.run();
-    const coarse = sim as unknown as { ebmCoarse: Ebm | null; coarseSteps: number };
     expect(sim.days).toBe(486); // 1.331 Earth years
     expect(sim.cycleYears * sim.days).toBeGreaterThan(40000);
-    expect(sim.cycleYears * coarse.coarseSteps).toBeLessThanOrEqual(40000);
-    expect(coarse.ebmCoarse).not.toBeNull();
-    expect((coarse.ebmCoarse!.s.dt * coarse.coarseSteps) / YEAR_S).toBeCloseTo(Math.pow(1.21, 1.5), 9);
+    const y = sim.year(0);
+    const zonal = Array.from({ length: y.nb }, (_, i) => {
+      let t = 0;
+      for (let d = 0; d < y.days; d++) t += y.Tz[d * y.nb + i];
+      return t / y.days;
+    });
+    // Tz is stored in 32 bits
+    expect(globalMean(sim.info.grid, Float64Array.from(zonal))).toBeCloseTo(sim.cycle!.globalT[0], 4);
   });
   test('Holman-Wiegert: the sky preset\'s guests leave 2.55 AU, enough for a planet at 1 AU, not at 3 AU', () => {
     // by hand, mu = 1.4 / 2.4, e = 0.5: 0.464 - 0.380 mu - 0.631 e + 0.586 mu e + 0.150 e² - 0.198 mu e² = 0.106375,
@@ -368,16 +372,15 @@ describe('validity flags', () => {
     expect(codes(earthAt((p) => (p.sun.massMsun = 0.5)))).toContain('massRange');
     expect(codes(earthAt((p) => (p.sun.luminosity = 2.5)))).toContain('offMainSequence');
     expect(codes(earthAt((p) => (p.sun.luminosity = 1.9)))).not.toContain('offMainSequence');
-    const step = (p: Params) => constellationFlags(p).filter((f) => f.code === 'coarseStep').map((f) => [f.level, +f.values.stepDays.toFixed(2), f.values.cycleYears]);
+    const step = (p: Params) => constellationFlags(p).filter((f) => f.code === 'coarseStep').map((f) => [f.level, +f.values.stepDays.toFixed(2)]);
     // no year is long enough for a long step ...
     expect(step(earthAt((p) => (p.planet.semiMajorAU = 2)))).toEqual([]);
     expect(step(earthAt((p) => ((p.planet.semiMajorAU = 2.5), (p.sun.massMsun = 0.6))))).toEqual([]);
-    // ... only a guest cycle beyond the budget (300 years at 60 AU: 133 steps per year), and fewer steps by hand
+    // ... nor in a long guest cycle (300 years at 60 AU), only with fewer steps by hand
     const guest = (a: number) => Object.assign(skyPreset(), { guest: { ...skyPreset().guest, semiMajorAU: a } });
-    expect(step(guest(45))).toEqual([]); // 195 years, 1.8 d
-    expect(step(guest(60))).toEqual([['rot', 2.75, 300]]);
-    expect(step(earthAt((p) => (p.model.stepsPerYear = 122)))).toEqual([['gelb', 2.99, 0]]);
-    expect(step(earthAt((p) => (p.model.stepsPerYear = 73)))).toEqual([['rot', 5, 0]]);
+    expect(step(guest(60))).toEqual([]);
+    expect(step(earthAt((p) => (p.model.stepsPerYear = 122)))).toEqual([['gelb', 2.99]]);
+    expect(step(earthAt((p) => (p.model.stepsPerYear = 73)))).toEqual([['rot', 5]]);
     const s = skyPreset();
     s.planet.semiMajorAU = 1.1;
     expect(codes(s)).toContain('guestReference');
@@ -386,11 +389,8 @@ describe('validity flags', () => {
     const p = skyPreset();
     Object.assign(p.sun, { massMsun: 1.5, luminosity: 0.2 });
     p.planet.semiMajorAU = 0.3;
-    const cycle = skyPreset();
-    cycle.guest.semiMajorAU = 60;
-    const flags = [...constellationFlags(p), ...constellationFlags(cycle), ...constellationFlags(earthAt((q) => (q.model.stepsPerYear = 73)))];
+    const flags = [...constellationFlags(p), ...constellationFlags(earthAt((q) => (q.model.stepsPerYear = 73)))];
     expect(new Set(flags.map((f) => f.code)).size).toBe(6);
-    expect(new Set(flags.filter((f) => f.code === 'coarseStep').map(flagText)).size).toBe(2);
     try {
       for (const lang of ['de', 'en'] as const) {
         setLang(lang);

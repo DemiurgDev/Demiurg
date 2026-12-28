@@ -8,6 +8,7 @@
 //  - the draft slot always mirrors the document the user sees: written a moment after every edit (`draftDelayMs`),
 //    at once after new/open/save and on flushDraft() (page hide); a pristine new world clears it instead. It is
 //    written uncompressed: packing a 2880 × 1440 world takes half a second, during which the app would stand still.
+//    A write that fails while nothing is unsaved (after a save) drops the older draft; with unsaved work it stays.
 //  - startFrom() begins a document from content that is no file of the user (example Earth, random world).
 //  - restore() brings the draft back at start-up unless the user already did something else; the draft keeps the
 //    adapter's file ref, so a restored document saves to the file it came from. peekDraft() tells what is there.
@@ -231,6 +232,8 @@ export class DocumentManager {
         this.draftError = '';
       } catch (e) {
         this.draftError = errorOf(e).message;
+        // with nothing unsaved, an older draft is only stale: a reload would bring it back over what was saved since
+        if (!this.dirty) await this.drafts.clear().catch(() => {});
       }
       this.emit();
     });

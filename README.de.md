@@ -32,8 +32,8 @@ Kein Konto, kein Server, keine Daten verlassen den Rechner.
 In **Obsidian** zeigt das Plugin die Welt als Globus in der Seitenleiste. Wer eine Notiz öffnet, sieht den
 Globus zu ihrem Land drehen; ein Klick auf ein Land öffnet seine Notiz.
 
-Die Oberfläche ist deutsch oder englisch; sie richtet sich nach der Sprache von Browser oder System,
-`?lang=de` und `?lang=en` gehen vor.
+Die Oberfläche ist deutsch oder englisch. Sie richtet sich nach der Sprache von Browser oder System, bis man sie
+im Kopf umschaltet; `?lang=de` und `?lang=en` in der Adresse gehen beidem vor.
 
 ## Loslegen
 

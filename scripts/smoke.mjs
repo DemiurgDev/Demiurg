@@ -24,7 +24,8 @@ import { layerChecks } from './lib/smoke-layers.mjs';
 import { docsChecks } from './lib/smoke-docs.mjs';
 import { fineChecks } from './lib/smoke-fine.mjs';
 import { flowChecks } from './lib/smoke-flow.mjs';
-import { germanWord, sidebarChecks, sidebarLines } from './lib/smoke-sidebar.mjs';
+import { germanWord, sidebarChecks, sidebarLines, STOP_DE } from './lib/smoke-sidebar.mjs';
+import { langChecks } from './lib/smoke-lang.mjs';
 import { tabsChecks } from './lib/smoke-tabs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,8 +44,8 @@ if (argv.includes('--help')) {
                      tooltips included
   --lang de|en       UI language via ?lang= (default de); with en the tab bar, header, presets and status must
                      contain none of the German stop-list words (STOP_DE), nor must the sidebar with its tooltips
-  --page flow,docs,fine,sidebar,tabs   only these checks that run on pages of their own, no tabs (flow: start screen and the four
-                     steps, in German and English; docs: new/open/save/draft; fine: the
+  --page flow,docs,lang,fine,sidebar,tabs   only these checks that run on pages of their own, no tabs (flow: start screen and the four
+                     steps, in German and English; docs: new/open/save/draft; lang: the language switch in the header; fine: the
                      2880 × 1440 grid with its time limits; sidebar: every preset and warning state, no German in English; tabs: every tab and control outside the
                      sidebar, no German in English; about 2 min, so the full run includes it only with --lang en)
   --file path        test another HTML file (default dist/index.html)
@@ -59,7 +60,7 @@ editor with a real mouse drag (land area, stale flag, no worker message, timing,
 then the regions (Testland: label node, land lock, flyToRegion within 1°, undo of a delete), scripts/lib/smoke-regions.mjs;
 then the climate layers (fields in the store, each layer on the globe, cache), scripts/lib/smoke-layers.mjs;
 finally, on a page of its own, new/open/save/draft (download decoded in Node and compared by raster hash, reload restores
-the draft, newer file read-only), scripts/lib/smoke-docs.mjs, and the fine grid (choice in "Neu", refine, brush and
+the draft, newer file read-only), scripts/lib/smoke-docs.mjs, the language switch, scripts/lib/smoke-lang.mjs, and the fine grid (choice in "Neu", refine, brush and
 sea-level frame times, draft, a GPU texture limit of 2048), scripts/lib/smoke-fine.mjs.
 Browser: system msedge, else chrome (never downloaded).`);
   process.exit(0);
@@ -68,9 +69,6 @@ Browser: system msedge, else chrome (never downloaded).`);
 const FLAGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-gl=angle', '--ignore-gpu-blocklist'];
 const IS3D = new Set(['globus', 'karte', 'orrery', 'himmel']);
 // For the canvas check hide everything except the canvas (labels lie over it as HTML)
-// German words that must not appear in the English chrome (tab bar, header, presets, status). Proper names such as
-// Orrery or Azgaar are fine.
-const STOP_DE = /Klima|Stabilität|Prüf|Gaststern|Globus|Himmel|Monde|Kalender|Annahmen|Eichung|Erde|Ringwelt|Voller Himmel|Sonne|Modell|rechnet|Jahre|Energiebilanz|Jahresgang|zonale|keine Karte|startet/i;
 const HIDE = '#view * { visibility: hidden !important } #view canvas { visibility: visible !important }';
 
 const t0 = Date.now();
@@ -123,7 +121,7 @@ try {
   const lang = o.lang ?? 'de'; // always explicit: the headless browser's own language would otherwise decide
   if (lang !== 'de' && lang !== 'en') die(`bad --lang: ${lang} (de or en)`);
 
-  const PAGES = { flow: flowChecks, sidebar: sidebarChecks, tabs: tabsChecks, docs: docsChecks, fine: fineChecks };
+  const PAGES = { flow: flowChecks, sidebar: sidebarChecks, tabs: tabsChecks, docs: docsChecks, lang: langChecks, fine: fineChecks };
   const onlyPages = (o.page ?? '').split(',').filter(Boolean);
   for (const p of onlyPages) if (!PAGES[p]) die(`bad --page: ${p} (have ${Object.keys(PAGES).join(', ')})`);
   if (onlyPages.length && only.length) die('--page and --tab exclude each other');

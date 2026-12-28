@@ -9,7 +9,7 @@ import { deriveGuest, guestView, type GuestDerived } from './guest';
 import type { Params } from './params';
 import { derivePlanet, type PlanetDerived } from './planet';
 import { seasonState } from './orbit';
-import { cycleStepsPerYear, cycleYears, stepsPerPlanetYear } from './timeaxis';
+import { cycleYears, stepsPerPlanetYear } from './timeaxis';
 
 export interface YearResult {
   /** steps of the year, each about one Earth day (timeaxis.ts); 365 only for a year like Earth's */
@@ -87,8 +87,6 @@ export class ClimateSimulation {
   readonly info: SimulationInfo;
   readonly days: number;
   private ebm: Ebm;
-  private ebmCoarse: Ebm | null = null;
-  private coarseSteps = 0;
   private nCycle = 1;
   /** Gaststern: Fluss [k*days + d] in W/m² (senkrecht), Form je Band [k*nb + i] */
   private gFlux: Float64Array | null = null;
@@ -305,16 +303,6 @@ export class ClimateSimulation {
       this.states[0] = copyState(st);
       return;
     }
-    // Transient cycle: coarser steps when it is long
-    const spy = cycleStepsPerYear(days, n, this.info.constellation);
-    let ebm = this.ebm;
-    if (spy !== days) {
-      if (!this.ebmCoarse || this.coarseSteps !== spy) {
-        this.ebmCoarse = new Ebm(this.setup(this.info.constellation.yearS / spy));
-        this.coarseSteps = spy;
-      }
-      ebm = this.ebmCoarse;
-    }
     const zT = new Float64Array(nb);
     const iT = new Float64Array(nb);
     for (let j = 0; j < n; j++) {
@@ -322,18 +310,17 @@ export class ClimateSimulation {
       this.states[k] = copyState(st);
       zT.fill(0);
       iT.fill(0);
-      for (let s = 0; s < spy; s++) {
-        const d = Math.min(days - 1, Math.floor(((s + 0.5) * days) / spy));
+      for (let d = 0; d < days; d++) {
         this.forcing(k, d, buf);
-        ebm.step(st, buf);
+        this.ebm.step(st, buf);
         for (let i = 0; i < nb; i++) {
-          zT[i] += ebm.fL[i] * st.TL[i] + ebm.fO[i] * st.TO[i];
+          zT[i] += fL[i] * st.TL[i] + fO[i] * st.TO[i];
           iT[i] += st.TI[i];
         }
       }
       for (let i = 0; i < nb; i++) {
-        zT[i] /= spy;
-        iT[i] /= spy;
+        zT[i] /= days;
+        iT[i] /= days;
         this.cycle.zonalT[k * nb + i] = zT[i];
         this.cycle.inlandT[k * nb + i] = iT[i];
       }
