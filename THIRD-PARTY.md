@@ -115,5 +115,8 @@ influences sea ice stability*, Journal of Climate 28. Only the published method 
 ## Development tools
 
 Needed to build and test, not part of the program: TypeScript and playwright-core (Apache-2.0); Vite,
-vite-plugin-singlefile, Vitest, esbuild, tsx, obsidian-launcher and the type packages (MIT). Their licence
-texts are in `node_modules/` after `npm install`.
+vite-plugin-singlefile, Vitest, esbuild, tsx, obsidian-launcher, electron-builder and the type packages (MIT).
+Their licence texts are in `node_modules/` after `npm install`.
+
+The Windows installer is made with [NSIS](https://nsis.sourceforge.io) (zlib/libpng licence), which
+electron-builder downloads on the first build.

@@ -7,6 +7,7 @@ import { build } from 'esbuild';
 import { copyFileSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scriptBanner } from './lib/notices.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist-plugin');
@@ -33,6 +34,7 @@ try {
     minify: true,
     metafile: true,
     legalComments: 'none',
+    banner: { js: scriptBanner() },
     logLevel: 'silent',
   });
   for (const w of r.warnings) console.log(`warn ${w.text}`);

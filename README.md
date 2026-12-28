@@ -36,7 +36,8 @@ The interface is German or English; it follows the language of the browser or sy
 
 ## Getting started
 
-There are no prebuilt downloads yet. You need Node.js 22.12 or a newer 22, or Node.js 24 or 26.
+There are no prebuilt downloads yet. [docs/INSTALL.md](docs/INSTALL.md) describes the files of a release and how
+to install them. To build from source you need Node.js 22.12 or a newer 22, or Node.js 24 or 26.
 
 ```
 npm install
@@ -44,7 +45,7 @@ npm run build
 ```
 
 - **In the browser:** open `dist/index.html`. Everything is inside that one file.
-- **As a desktop app:** `npm run app` (Electron).
+- **As a desktop app:** `npm run app` (Electron). It remembers the last eight world files you opened or saved.
 - **As an Obsidian plugin:** `npm run build:plugin`, copy `main.js`, `manifest.json` and `styles.css` from
   `dist-plugin/` into `<your vault>/.obsidian/plugins/demiurg/`, and enable it. In its settings choose the
   `.world` file. A note belongs to a country through the property `demiurg-region` or by carrying the

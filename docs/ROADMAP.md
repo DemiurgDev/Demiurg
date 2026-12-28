@@ -39,7 +39,7 @@ milestone must know under "Notes" in that file.
 | [M19](milestones/M19.md) | Legacy UI bilingual, part 1: sidebar, schema, charts | M | M17 | done |
 | [M20](milestones/M20.md) | Legacy UI bilingual, part 2: views, plugin, model notes | M | M18, M19 | done |
 | [M21](milestones/M21.md) | English docs, limits, licences | S | M11, M17, M23 | done |
-| [M22](milestones/M22.md) | Packaging and release 0.1.0 | M | M9, M14, M20, M21 | todo |
+| [M22](milestones/M22.md) | Packaging and release 0.1.0 | M | M9, M14, M20, M21 | done |
 | [M23](milestones/M23.md) | Recalibration against the real Earth | L | M11 | done |
 | [M24](milestones/M24.md) | Fine grid: 2880×1440 as a choice | M | M12 | done |
 | [M25](milestones/M25.md) | Time axis in Earth days: the step count follows the year | S | M16 | done |
@@ -68,7 +68,7 @@ existing programs): [PHASE2.md](PHASE2.md). Nothing in it is decided or schedule
 
 Approvals that block a milestone:
 - **M9:** Electron download approved by the owner on 2026-12-20 (see the M9 brief).
-- **M22:** download electron-builder for packaging (not yet approved).
+- **M22:** done. The owner approved the download of electron-builder and its Windows helpers on 2026-12-28.
 - **M10:** download of a small Earth elevation subset from NOAA (ETOPO 2022, CC0) approved by the owner on
   2026-12-20 (see the M10 brief).
 - **M15:** done. The owner approved the download of Obsidian 1.16.2 (250 MB, `.cache/obsidian/`, not in the repo) and

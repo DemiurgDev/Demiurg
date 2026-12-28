@@ -1,0 +1,49 @@
+# electron-builder: the Windows x64 packages of the desktop app (NSIS installer and portable zip), unsigned.
+# Built by scripts/release.mjs (npm run -s release:dry), which also checks what comes out. Nothing is uploaded here.
+appId: app.demiurg.desktop
+productName: Demiurg
+copyright: Copyright © 2026 Demiurg Dev
+directories:
+  output: release/build
+# the Electron that npm already installed; electron-builder would download it again otherwise
+electronDist: node_modules/electron/dist
+# only the built app: the single-file page and the two bundles carry their libraries, so no node_modules
+files:
+  - dist/index.html
+  - dist-electron/main.cjs
+  - dist-electron/preload.cjs
+  - package.json
+  - "!node_modules"
+extraMetadata:
+  main: dist-electron/main.cjs
+  author:
+    name: Demiurg Dev
+# next to the exe, beside Electron's own LICENSE files
+extraFiles:
+  - LICENSE
+  - THIRD-PARTY.md
+asar: true
+# removes what electron-builder leaves in when electronDist is a folder
+afterPack: scripts/lib/after-pack.cjs
+npmRebuild: false
+publish: null
+# double-click on a .world file: registered by the installer only, not by the portable zip
+fileAssociations:
+  - ext: world
+    name: Demiurg.world
+    description: Demiurg world
+    role: Editor
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+  artifactName: Demiurg-${version}-win-${arch}-portable.${ext}
+nsis:
+  oneClick: false
+  # elevate.exe is for auto-update, which there is none of
+  packElevateHelper: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Demiurg-Setup-${version}.${ext}

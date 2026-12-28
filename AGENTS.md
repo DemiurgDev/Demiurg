@@ -112,7 +112,9 @@ Always with `-s`, which drops npm's banner lines.
 | `npm run dev` | Vite dev server (preview configuration `demiurg`) |
 | `npm run app` | build renderer and shell, start the desktop app (Electron); `npm run app -- <file.world>` opens a file. Never point it at the owner's vault |
 | `npm run -s obsidian:smoke` | the plugin inside a real Obsidian 1.16.2 (~7 s, Windows only, window off the screen; run it after every change in `plugin/` or `src/globe`): builds the plugin, then real mouse clicks, follow mode, `Notiz anlegen`, an `obsidian://` link, reload of the world file. Not part of `check`. Needs `.cache/obsidian` (383 MB; `--fetch` downloads 250 MB, owner approval); `--fine` refines the temp vault's world to 2880×1440 first; `--shot` writes `.shots/obsidian.png`, `--show`, `--keep` |
-| `npm run -s app:smoke -- --build` | the Electron end-to-end test alone (stubbed dialogs, temp user-data dir); `--show`, `--keep` |
+| `npm run -s app:smoke -- --build` | the Electron end-to-end test alone (stubbed dialogs, temp user-data dir); `--show`, `--keep`; `--exe release/build/win-unpacked/Demiurg.exe` tests the packaged app |
+| `npm run -s release:dry` | builds every release file into `release/artifacts/` and checks names, sizes, versions, contents and both workflows, then the HTML file and the packaged app (~4 min, Windows; uploads nothing); `--no-smoke` (~1 min), `--tag x.y.z` |
+| `npm run -s version:sync` | the version of `package.json` into both `manifest.json` and `versions.json` (a test fails when they differ) |
 
 Tab ids: `klima stabil pruef gastring globus karte orrery himmel monde annahmen`. Exit codes: 0 ok,
 1 failed, 2 wrong usage. Failed steps print only the relevant lines. In Windows PowerShell

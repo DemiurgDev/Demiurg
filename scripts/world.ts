@@ -103,7 +103,8 @@ function inspect(file: string): void {
   const hash = worldInputHash(doc);
   const cacheHash = doc.cache?.inputHash;
   const known = { params: earthPreset(), seaLevelM: 0, regions: [], retiredRegionIds: [] };
-  const extra = extraPaths(doc.unknown.world, known, '', []);
+  const { checkpoints: _set, ...rawWorld } = doc.unknown.world; // read on its own line below
+  const extra = extraPaths(rawWorld, known, '', []);
   const knownManifest = { format: '', formatVersion: 1, minReaderVersion: 1, grid: { width: 0, height: 0 }, entries: [] };
   const extraManifest = extraPaths(doc.unknown.manifest, knownManifest, '', []);
   const regionKeys = new Set(['index', 'id', 'name', 'color', 'kind']);
@@ -117,6 +118,7 @@ function inspect(file: string): void {
     ['params', `"${doc.params.name}"`],
     ['terrain', `sea level ${doc.seaLevelM} m; land ${pct(landShare(doc))} of the area; elevation ${min}..${max} m`],
     ['regions', (doc.regions.length ? `${doc.regions.length} (${regionList}); ${pct(withRegion / doc.elevation.length)} of the cells assigned` : `none; ${withRegion} cells assigned`) + (doc.retiredRegionIds?.length ? `; ${doc.retiredRegionIds.length} retired ids` : '')],
+    ['checkpoints', doc.checkpoints ? `${doc.checkpoints.config.pruefpunkte.length} from "${doc.checkpoints.source}"` : 'none (the standard set)'],
     ['cache', doc.cache ? `inputHash ${String(cacheHash)} (${cacheHash === hash ? 'current' : 'stale'})` : 'none'],
     ['unknown', [
       extraManifest.length ? `manifest keys ${extraManifest.join(', ')}` : '',
@@ -128,7 +130,7 @@ function inspect(file: string): void {
     ['filled', filled.length ? `${filled.length} parameters missing in the file, today's defaults used (${filled.slice(0, 4).join(', ')}${filled.length > 4 ? ', ...' : ''})` : 'none'],
     ['warnings', warnings.length ? `${warnings.length}` : 'none'],
   ];
-  for (const [k, v] of lines) console.log(`${k.padEnd(11)}${v}`);
+  for (const [k, v] of lines) console.log(`${k.padEnd(13)}${v}`);
   for (const w of warnings.slice(0, 20)) console.log(`  - ${w}`);
   if (warnings.length > 20) console.log(`  ... ${warnings.length - 20} more`);
 }

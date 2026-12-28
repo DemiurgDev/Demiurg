@@ -1,4 +1,4 @@
-// Start screen (docs/milestones/M17.md): Example Earth, a random world, or a file. Shown at start-up when neither a
+// Start screen (docs/milestones/M17.md): Example Earth, a random world, or a file (in the desktop app also one of the recent ones). Shown at start-up when neither a
 // draft nor a file was opened, and as step 0 of the stepper (src/ui/stepper.ts). It is a view like a tab, not a
 // dialog: every tab stays reachable beside it.
 // Contract: DOM only. The two generated worlds become the document through DocumentManager.startFrom; `done` is
@@ -65,6 +65,8 @@ export interface StartCallbacks {
   /** "Datei öffnen": the document bar's own open. */
   open(): void;
   failed(message: string): void;
+  /** The recent files (desktop app only), shown below the three ways to begin. */
+  recent?: () => HTMLElement;
 }
 
 export function renderStart(root: HTMLElement, docs: DocumentManager, cb: StartCallbacks): () => void {
@@ -79,6 +81,7 @@ export function renderStart(root: HTMLElement, docs: DocumentManager, cb: StartC
   const status = el('p', 'note');
   status.dataset.start = 'busy';
   c.append(grid, status);
+  if (cb.recent) c.append(cb.recent());
   root.append(c);
 
   const choice = (id: string, title: string, text: string, label: string, on: () => void, ...controls: HTMLElement[]): void => {

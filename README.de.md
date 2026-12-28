@@ -37,7 +37,8 @@ Die Oberfläche ist deutsch oder englisch; sie richtet sich nach der Sprache von
 
 ## Loslegen
 
-Fertige Downloads gibt es noch nicht. Nötig ist Node.js 22.12 (oder ein neueres 22), 24 oder 26.
+Fertige Downloads gibt es noch nicht. [docs/INSTALL.md](docs/INSTALL.md) (englisch) beschreibt die Dateien eines
+Releases und ihre Installation. Zum Selberbauen ist Node.js 22.12 (oder ein neueres 22), 24 oder 26 nötig.
 
 ```
 npm install
@@ -45,7 +46,8 @@ npm run build
 ```
 
 - **Im Browser:** `dist/index.html` öffnen. Alles steckt in dieser einen Datei.
-- **Als Desktop-Programm:** `npm run app` (Electron).
+- **Als Desktop-Programm:** `npm run app` (Electron). Es merkt sich die letzten acht Weltdateien, die du geöffnet
+  oder gespeichert hast.
 - **Als Obsidian-Plugin:** `npm run build:plugin`, dann `main.js`, `manifest.json` und `styles.css` aus
   `dist-plugin/` nach `<dein Vault>/.obsidian/plugins/demiurg/` kopieren und das Plugin einschalten. In seinen
   Einstellungen die `.world`-Datei wählen. Eine Notiz gehört zu einem Land über die Eigenschaft

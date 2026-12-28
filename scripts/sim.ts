@@ -28,7 +28,8 @@ commands (default summary):
   profile [--every N]     by latitude (band centres nearest to N-degree steps, default 10):
                           zonal annual mean, land/sea coldest+warmest month, max sea ice,
                           zone and humidity class of the zonal column
-  checkpoints             one line per checkpoint in config/pruefpunkte.json
+  checkpoints             one line per checkpoint in config/pruefpunkte.json (with --world: the set the file
+                          carries, when it has one)
   margin [--iter N]       warm-start mean, snowball margin %, tipping luminosity
   scan p=from:to:step [q=from:to:step] [--margin] [--iter N]
                           one row per value: mean, frozen (--margin adds margin and tip_L);
@@ -78,6 +79,9 @@ exit: 0 ok, 1 model error, 2 usage error`;
 /** The world given with --world: the model reads `surface` when planet.landMode is 'map'. */
 interface WorldInput { file: string; surface: SurfaceInput; landShare: number; inputHash: string; doc: WorldDoc }
 let world: WorldInput | null = null;
+
+/** What a full run takes from --world: its map and, when the file has one, its checkpoint set. */
+const worldRun = () => ({ surface: world?.surface, checkpoints: world?.doc.checkpoints?.config });
 
 /** Global mean from a warm start, with the land of --world when the land mode reads the map. */
 const globalWarmStart = (p: Params): number => warmStart(p, world?.surface);
@@ -156,7 +160,7 @@ const rng = (rs: [number, number][]) => (rs.length ? rs.map(([a, b]) => `${Math.
 const edge = (v: number | null) => (v === null ? 'none' : String(v));
 
 function summary(p: Params, json: boolean): string {
-  const { r, ms } = runFull(p, { surface: world?.surface });
+  const { r, ms } = runFull(p, worldRun());
   const L = lines(r, p);
   const land = landInfo(p);
   const warn = [...new Set(r.warnings.map(warningText))];
@@ -223,7 +227,7 @@ const CP_VAL: Record<string, [string, number]> = { polarnacht: ['max_days', 1], 
 const CP_NOTE: Record<string, string> = { ringwinter: 'ring_off', gaststernWinter: 'guest_off' };
 
 function checkpoints(p: Params, json: boolean): string {
-  const { r, cfg } = runFull(p, { surface: world?.surface });
+  const { r, cfg } = runFull(p, worldRun());
   const items = r.checkpoints.map((c, k) => {
     const sp = cfg.pruefpunkte[k].spezial ?? '';
     let value: { what: string; max: number; lat: number } | null = null;

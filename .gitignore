@@ -14,3 +14,4 @@ test-vault/.obsidian/*
 # local, personal agent notes (the path of the owner's vault lives here)
 CLAUDE.local.md
 docs-deny.local.txt
+release/

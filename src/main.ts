@@ -90,6 +90,7 @@ const START: Tab = {
       steps.go(1);
     },
     open: () => docbar.open(),
+    recent: docbar.recentPanel,
     failed: (message) => docbar.note('crit', [t('Die Welt konnte nicht angelegt werden: {message}', { message })]),
   }),
 };

@@ -5,4 +5,4 @@ export { MemoryFileStore, MemoryDraftStore } from './memory';
 export { BrowserFileStore } from './browser';
 export { IdbDraftStore } from './draft';
 export { ElectronFileStore, NOT_GRANTED } from './electron';
-export type { DesktopBridge, DesktopFile, DesktopRef, IncomingFiles } from './electron';
+export type { DesktopBridge, DesktopFile, DesktopRecent, DesktopRef, IncomingFiles, RecentFiles } from './electron';

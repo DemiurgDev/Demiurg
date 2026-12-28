@@ -22,6 +22,8 @@ export interface FileStore {
   save(ref: FileRef, bytes: Uint8Array): Promise<FileRef | null>;
   /** Asks where to save; null when the user cancels. `suggestedName` includes the extension. */
   saveAs(suggestedName: string, bytes: Uint8Array): Promise<FileRef | null>;
+  /** The document was opened from or saved to `ref` (an adapter may list recent files). Never rejects. */
+  remember?(ref: FileRef): Promise<void>;
 }
 
 /** What the draft slot holds: the world bytes plus what the app needs to show it again. */

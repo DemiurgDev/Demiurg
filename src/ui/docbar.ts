@@ -2,17 +2,21 @@
 // the open world, and the notes after opening, saving or restoring (reader warnings, filled parameters, model values the world overrides).
 // `incoming` (the desktop shell): a file it was given on the command line opens at start-up instead of the draft
 // (the draft comes back when that file cannot be read), and a file from a second launch opens like "Öffnen".
+// In the desktop shell a button "Zuletzt" lists the recent files (src/ui/recent.ts); `recentPanel` is the same list
+// for the start screen.
 // "Neu" first shows the choice of the grid (normal preselected, or fine) in the note area; "Anlegen" makes the world.
 // `onWorld` is called when "Neu" or "Öffnen" replaced the world (not at start-up: that is `ready`).
 // Contract: DOM only; all file logic is in src/io/documents.ts (DocumentManager). Test hooks: data-doc="new|open|save"
 // on the buttons, data-doc="name" on the file label, data-doc="note" on each note, data-doc="cell" on the cell size,
-// data-doc="choose|create|cancel" and data-grid="normal|fine" on the grid choice, window.__app.docs.
+// data-doc="choose|create|cancel" and data-grid="normal|fine" on the grid choice, data-doc="recent|recent-box",
+// window.__app.docs.
 import { MODEL_DEFAULTS } from '../model/params';
 import { fmtNum } from '../i18n/format';
 import { t } from '../i18n/t';
-import { GRID_ROWS, type DocumentManager, type GridChoice, type IncomingFiles, type OpenResult, type SaveResult } from '../io';
+import { GRID_ROWS, type DocumentManager, type GridChoice, type IncomingFiles, type OpenResult, type RecentFiles, type SaveResult } from '../io';
 import { FORMAT_VERSION, modelDeviations } from '../world';
 import { cellDegText, cellKmText } from './cell-size';
+import { createRecents } from './recent';
 import { store } from './store';
 import { card, el } from './views/common';
 
@@ -49,11 +53,25 @@ export interface Docbar {
   /** The button "Öffnen". */
   open(): void;
   note(kind: NoteKind, lines: string[]): void;
+  /** The list of recent files for the start screen; only in the desktop shell. */
+  recentPanel?: () => HTMLElement;
 }
 
 export function mountDocbar(
-  bar: HTMLElement, notes: HTMLElement, docs: DocumentManager, incoming?: IncomingFiles, onWorld: (how: 'new' | 'open') => void = () => {},
+  bar: HTMLElement, notes: HTMLElement, docs: DocumentManager, incoming?: IncomingFiles & Partial<RecentFiles>, onWorld: (how: 'new' | 'open') => void = () => {},
 ): Docbar {
+  const recents = incoming?.list
+    ? createRecents(incoming as RecentFiles, (ref) => {
+        let missing = false;
+        void onOpen(async () => {
+          const file = await recents!.pick(ref);
+          missing = !file;
+          return file;
+        }).then(() => {
+          if (missing) note('warn', [t('„{name}“ gibt es nicht mehr; der Eintrag wurde aus der Liste genommen.', { name: ref.name })]);
+        });
+      })
+    : undefined;
   const btn = (id: string, label: string, tip: string, on: () => void): HTMLButtonElement => {
     const b = el('button', undefined, label);
     b.dataset.doc = id;
@@ -80,6 +98,7 @@ export function mountDocbar(
     cell,
     ro,
   );
+  if (recents) bar.querySelector('[data-doc="open"]')!.after(btn('recent', t('Zuletzt'), t('Die zuletzt geöffneten oder gespeicherten Weltdateien.'), showRecent));
 
   function note(kind: NoteKind, lines: string[]): void {
     notes.innerHTML = '';
@@ -115,6 +134,7 @@ export function mountDocbar(
     const r = await docs.open(pick);
     if (r.ok) {
       onWorld('open');
+      recents?.refresh();
       return opened(r, 'open');
     }
     if (!r.cancelled) note('crit', [failed(r)]);
@@ -122,7 +142,10 @@ export function mountDocbar(
 
   async function onSave(): Promise<void> {
     const r: SaveResult = await docs.save();
-    if (r.ok) return note('info', [t('„{name}“ gespeichert.', { name: r.name })]);
+    if (r.ok) {
+      recents?.refresh();
+      return note('info', [t('„{name}“ gespeichert.', { name: r.name })]);
+    }
     if (r.reason === 'read-only') return note('warn', [t('Diese Welt ist schreibgeschützt und wird nicht gespeichert.')]);
     if (r.reason === 'failed') note('crit', [t('Speichern fehlgeschlagen: {message}', { message: r.message ?? '' })]);
   }
@@ -132,6 +155,19 @@ export function mountDocbar(
     docs.newWorld(grid);
     onWorld('new');
     note('info', [t('Neue Welt: überall Ozean, mit den aktuellen Modellwerten.')]);
+  }
+
+  /** The recent files, in the note area. */
+  function showRecent(): void {
+    const box = el('div', 'alert info');
+    box.dataset.doc = 'recent-box';
+    const x = el('button', undefined, '×');
+    x.title = t('Hinweis schließen');
+    Object.assign(x.style, { marginLeft: 'auto', alignSelf: 'flex-start' });
+    x.addEventListener('click', () => note('info', []));
+    box.append(recents!.panel({ title: t('Zuletzt geöffnet') }), x);
+    notes.replaceChildren(box);
+    box.scrollIntoView({ block: 'nearest' }); // the note area scrolls with the view
   }
 
   /** The grid choice of "Neu", in the note area. */
@@ -203,5 +239,6 @@ export function mountDocbar(
     return restored;
   })();
   incoming?.listen(() => void onOpen(() => incoming.take()));
-  return { ready, open: () => void onOpen(), note };
+  const recentPanel = recents && (() => recents.panel({ title: t('Zuletzt geöffnet'), hideEmpty: true }));
+  return { ready, open: () => void onOpen(), note, recentPanel };
 }

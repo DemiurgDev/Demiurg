@@ -12,6 +12,10 @@ npm run -s check            # all tests, goldens, build
 npm run -s check -- --full  # plus browser and desktop-shell end-to-end tests
 ```
 
+A release is built and checked with `npm run -s release:dry` (Windows; about four minutes, output in
+`release/artifacts/`). The version lives in `package.json`; after changing it run `npm run -s version:sync`. A
+release tag is the bare version, such as `0.1.0`.
+
 The browser tests use an installed Edge or Chrome; nothing is downloaded. `AGENTS.md` lists every command and
 is also the instruction file for coding agents. The code map is in `docs/CODEMAP.md`, the module layout and
 the decisions behind it in `docs/ARCHITECTURE.md`.

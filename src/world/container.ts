@@ -3,7 +3,8 @@
 // Container (a ZIP, see zip.ts), entries in this order:
 //   manifest.json         {format: "demiurg-world", formatVersion, minReaderVersion, grid: {width, height},
 //                          entries: [every entry name written]}
-//   world.json            {params, seaLevelM, regions: [{index, id, name, color, kind?}], retiredRegionIds?: [slug]};
+//   world.json            {params, seaLevelM, regions: [{index, id, name, color, kind?}], retiredRegionIds?: [slug],
+//                          checkpoints?: {source, config}}; checkpoints as in checkpoints.ts, only when set;
 //                          params.model holds only the keys that differ from MODEL_DEFAULTS (owner decision
 //                          2026-12-19); retiredRegionIds only when not empty (owner decision 2026-12-21)
 //   layers/elevation.i16  Int16 metres, row-delta coded (codec.ts)
@@ -19,6 +20,7 @@
 import { strFromU8, strToU8 } from 'fflate';
 import { gridProblem } from '../map/grid';
 import { earthPreset, MODEL_DEFAULTS, type Params } from '../model/params';
+import { worldCheckpointsProblem, type WorldCheckpoints } from './checkpoints';
 import { encodeRowDelta, decodeRowDeltaI16, decodeRowDeltaU16 } from './codec';
 import { WorldError, asWorldError } from './errors';
 import { Fnv64 } from './hash';
@@ -176,6 +178,11 @@ export function decodeWorld(bytes: Uint8Array): DecodeResult {
   };
   if (cache) doc.cache = cache;
   if (retired.length) doc.retiredRegionIds = retired;
+  if (w.checkpoints !== undefined) {
+    const problem = worldCheckpointsProblem(w.checkpoints);
+    if (problem) warnings.push(`${problem}; the standard checkpoints are used`);
+    else doc.checkpoints = w.checkpoints as WorldCheckpoints;
+  }
   const result: DecodeResult = { doc, warnings, filled: np.filled.map((s) => `params.${s}`) };
   if (newerVersion !== undefined) result.newerVersion = newerVersion;
   return result;
@@ -196,6 +203,10 @@ export function checkWorld(doc: WorldDoc): void {
   if (pp.length) invalid(`params: ${listed(pp)}`);
   const rp = regionProblems(doc.regions);
   if (rp.length) invalid(listed(rp));
+  if (doc.checkpoints !== undefined) {
+    const problem = worldCheckpointsProblem(doc.checkpoints);
+    if (problem) invalid(problem);
+  }
   if (doc.retiredRegionIds !== undefined) {
     const ids = new Set(doc.regions.map((r) => r.id)), seen = new Set<string>();
     if (!Array.isArray(doc.retiredRegionIds)) invalid('retiredRegionIds must be an array of slugs');
@@ -265,6 +276,9 @@ export function encodeWorld(doc: WorldDoc, o: { store?: boolean } = {}): Uint8Ar
   });
   if (doc.retiredRegionIds?.length) world.retiredRegionIds = [...doc.retiredRegionIds];
   else delete world.retiredRegionIds;
+  // replaced as a whole, not merged: a newly loaded set must not inherit keys of the one before
+  if (doc.checkpoints) world.checkpoints = doc.checkpoints;
+  else delete world.checkpoints;
   const body: ZipEntries = new Map([
     [ENTRY.world, json(world)],
     [ENTRY.elevation, encodeRowDelta(doc.elevation, doc.width)],

@@ -5,6 +5,7 @@
 // format versions run inside decodeWorld (migrate.ts). Agents never read `.world` files directly:
 // `npm run -s world -- inspect <file>`.
 export * from './types';
+export { checkpointProblem, worldCheckpointsProblem, type CheckpointProblem, type WorldCheckpoints } from './checkpoints';
 export { WorldError, type WorldErrorCode } from './errors';
 export { decodeWorld, encodeWorld, checkWorld, createWorld, worldInputHash, worldMapHash, regionProblems, type CreateWorldOptions } from './container';
 export { normalizeParams, modelDeviations, PARAM_ENUMS } from './params';

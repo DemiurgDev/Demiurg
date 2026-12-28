@@ -1,0 +1,38 @@
+# A tag that is a bare version (0.1.0, no "v": Obsidian's rule) builds the release files and attaches them to a
+# draft release. A person reads the draft and publishes it.
+name: release
+on:
+  push:
+    tags: ['[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - name: Typecheck
+        run: npm run -s check -- --ci --only typecheck,map
+      - name: Test
+        run: npm run -s check -- --ci --only test
+      - name: Build
+        run: npm run -s check -- --ci --only build
+      - name: Smoke
+        run: npm run -s check -- --ci --only smoke
+      - name: Package and check
+        run: npm run -s release:dry -- --tag ${{ github.ref_name }}
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --title "Demiurg $GITHUB_REF_NAME" --notes "See docs/INSTALL.md. Checksums in SHA256SUMS.txt." release/artifacts/*

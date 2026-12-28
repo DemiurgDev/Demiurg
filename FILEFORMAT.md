@@ -68,7 +68,8 @@ To decode, rebuild each 16-bit word from the two planes and add up along each ro
   "params": { "name": "…", "planet": {}, "sun": {}, "guest": {}, "ring": {}, "moons": {}, "model": {} },
   "seaLevelM": 0,
   "regions": [{ "index": 1, "id": "nordland", "name": "Nordland", "color": "#257de0", "kind": "optional" }],
-  "retiredRegionIds": ["deleted-country"]
+  "retiredRegionIds": ["deleted-country"],
+  "checkpoints": { "source": "my-checkpoints.json", "config": { "version": 1, "pruefpunkte": [] } }
 }
 ```
 
@@ -84,6 +85,15 @@ To decode, rebuild each 16-bit word from the two planes and add up along each ro
 
 `retiredRegionIds` lists the ids of deleted countries, so that an id is never handed out a second time. It is
 written only when not empty.
+
+### Checkpoints
+
+`checkpoints` is optional: the checkpoint set of this world, loaded in the tab "Prüfpunkte & Azgaar", and the name
+of what it was loaded from (`source`). `config` has the layout of `config/pruefpunkte.json`; its shape rules are in
+`src/world/checkpoints.ts`. A world without the key uses `config/pruefpunkte.json`. An unusable value is reported
+on opening, ignored, and dropped by the next save. Checkpoints are not a model input: they change what is reported
+about a run, never its numbers, so they do not enter the input hash of `cache/climate.json`. The Obsidian plugin
+ignores the key. `formatVersion` stays 1: the key is additive.
 
 ### Parameters
 

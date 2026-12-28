@@ -15,11 +15,14 @@ export const PRESETS: Record<string, () => Params> = { earth: earthPreset, ring:
  * Full run as in the worker: same checkpoints, same analysis. Throws when the model returns NaN.
  * `ringLight: true` also computes the ring-light table as the worker does (about 0.1 s with a ring); without it
  * `r.ringLight` is null, which is all the printing tools need. `surface`: the land fraction from a map, read when
- * p.planet.landMode is 'map'.
+ * p.planet.landMode is 'map'. `checkpoints`: the set of a world file; without it config/pruefpunkte.json.
  */
-export function runFull(p: Params, o: { ringLight?: boolean; surface?: SurfaceInput } = {}): { r: ClimateResult; cfg: CheckpointConfig; ms: number } {
+export function runFull(
+  p: Params,
+  o: { ringLight?: boolean; surface?: SurfaceInput; checkpoints?: CheckpointConfig } = {},
+): { r: ClimateResult; cfg: CheckpointConfig; ms: number } {
   const t0 = performance.now();
-  const cfg = JSON.parse(readFileSync(new URL('../../config/pruefpunkte.json', import.meta.url), 'utf8')) as CheckpointConfig;
+  const cfg = o.checkpoints ?? (JSON.parse(readFileSync(new URL('../../config/pruefpunkte.json', import.meta.url), 'utf8')) as CheckpointConfig);
   const sim = new ClimateSimulation(p, o.surface);
   sim.run();
   const y = sim.year(sim.yearOfPhase(p.guest.cyclePhase));

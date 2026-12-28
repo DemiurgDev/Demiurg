@@ -254,7 +254,10 @@ focused vault, which is the owner's real one. The plugin copy script is hard-wir
 esbuild (a direct devDependency since M13) bundles the plugin into `dist-plugin/main.js` and the Electron main and preload scripts (CJS, externals
 `obsidian` and `electron`); Vite keeps building the renderer. One repo, one version.
 First release: Windows x64 NSIS installer and portable zip (unsigned), the single HTML
-file, the plugin files, an example world and SHA-256 sums.
+file, the plugin files, an example world and SHA-256 sums. `scripts/release.mjs`
+(`npm run -s release:dry`) builds them with electron-builder and checks them (M22);
+`package.json` holds the version, `scripts/version-sync.mjs` copies it into the manifests
+and `versions.json`, and a release tag is the bare version (Obsidian's rule).
 
 ## What the model does not capture
 

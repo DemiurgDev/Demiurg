@@ -11,6 +11,7 @@
 //  - restore() brings the draft back at start-up unless the user already did something else; the draft keeps the
 //    adapter's file ref, so a restored document saves to the file it came from. peekDraft() tells what is there.
 //  - open() takes the FileStore's pick or a given one (files the desktop shell was asked to open).
+//  - a file that was opened or saved is handed to FileStore.remember (the desktop shell's recent files).
 //  - open() and restore() decode with decodeWorld; a WorldError becomes { ok: false, error } and changes nothing.
 // Not captured: edits that were undone back to the saved state still count as unsaved.
 import type { Params } from '../model/params';
@@ -144,6 +145,7 @@ export class DocumentManager {
     this.pristine = false;
     this.emit();
     void this.writeDraftNow();
+    await this.files.remember?.(file.ref);
     return { ok: true, name: file.ref.name, warnings: r.warnings, filled: r.filled, readOnlyVersion: this.readOnlyVersion };
   }
 
@@ -165,6 +167,7 @@ export class DocumentManager {
       clearTimeout(this.timer);
       this.emit();
       void this.writeDraftNow();
+      await this.files.remember?.(ref);
       return { ok: true, name: ref.name };
     } catch (e) {
       return { ok: false, cancelled: false, reason: 'failed', message: errorOf(e).message };

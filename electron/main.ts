@@ -1,17 +1,18 @@
 // Electron main process: one window around the unchanged single-file web build (dist/index.html over file://).
 // Contract: the renderer runs with contextIsolation, sandbox and no nodeIntegration; it reaches the disk only through
-// the four IPC calls of preload.ts (open, save, saveAs, takePending), whose logic is host.ts (granted paths,
-// temp-plus-rename); every request for a file: URL outside dist/ is cancelled, so the page cannot read other files.
+// the IPC calls of preload.ts (open, save, saveAs, takePending, and the four of the recent-files list), whose logic
+// is host.ts (granted paths, temp-plus-rename; the list is recent.ts, kept in the user-data dir); every request for a file: URL outside dist/ is cancelled, so the page cannot read other files.
 // One instance per user-data dir: a second launch hands its .world argument to the running window (event
 // "demiurg:pending", also when it comes before the window exists) and quits. The page may not navigate, open
 // windows, ask for permissions or load anything from the network. Switches: --user-data-dir=<dir> (tests, a
 // portable install) and DEMIURG_HIDE_WINDOW=1 (tests: the window stays hidden and keeps rendering).
-// Not captured: no prompt on closing with unsaved changes (the draft keeps them), no recent-files list, no menu.
+// Not captured: no prompt on closing with unsaved changes (the draft keeps them), no menu.
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, type IpcMainInvokeEvent } from 'electron';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { worldFileArg } from './files';
 import { createHost } from './host';
+import { createRecent } from './recent';
 
 const DIST = join(__dirname, '..', 'dist');
 const INDEX = join(DIST, 'index.html');
@@ -32,7 +33,7 @@ const host = createHost({
     const r = win ? await dialog.showSaveDialog(win, { defaultPath: suggestedName, filters: FILTERS }) : null;
     return r && !r.canceled && r.filePath ? r.filePath : null;
   },
-});
+}, createRecent(join(app.getPath('userData'), 'recent-files.json')));
 
 /** Requests the page may make: its own file under dist/, data:, blob: and devtools: URLs; nothing else. */
 function allowed(url: string): boolean {
@@ -94,6 +95,10 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle('demiurg:save', (e, path: unknown, bytes: unknown) => (fromOurPage(e), host.save(path as string, bytes as Uint8Array)));
   ipcMain.handle('demiurg:save-as', (e, name: unknown, bytes: unknown) => (fromOurPage(e), host.saveAs(String(name), bytes as Uint8Array)));
   ipcMain.handle('demiurg:take-pending', (e) => (fromOurPage(e), host.takePending()));
+  ipcMain.handle('demiurg:recent', (e) => (fromOurPage(e), host.recent()));
+  ipcMain.handle('demiurg:open-recent', (e, path: unknown) => (fromOurPage(e), host.openRecent(path as string)));
+  ipcMain.handle('demiurg:remember', (e, path: unknown) => (fromOurPage(e), host.remember(path as string)));
+  ipcMain.handle('demiurg:clear-recent', (e) => (fromOurPage(e), host.clearRecent()));
 
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);

@@ -5,11 +5,14 @@
 // (queue), and save() rejects every other path with a message starting "not-granted" (NOT_GRANTED in
 // src/io/electron.ts; the adapter then asks like saveAs), so a compromised page cannot overwrite arbitrary files.
 // Grants last for one run. Paths compare case-insensitively on Windows; refs keep the spelling the dialog gave.
+// Recent files (recent.ts): the page may add a path it was granted (remember) and open one that is on the list
+// (openRecent, which grants it like "Öffnen"), never any other path. An entry whose file is gone is dropped.
 // Reads and writes go through files.ts (temp-plus-rename). saveAs passes the page's suggestion to the dialog as the
 // preselected path; the user still confirms it.
 import { basename, resolve } from 'node:path';
-import type { DesktopFile, DesktopRef } from '../src/io/electron';
+import type { DesktopFile, DesktopRecent, DesktopRef } from '../src/io/electron';
 import { readFileBytes, withWorldExt, writeFileAtomic } from './files';
+import { createRecent, fileGone, type Recent } from './recent';
 
 export interface Dialogs {
   /** Absolute path the user picked to open; null when cancelled. */
@@ -23,6 +26,11 @@ export interface Host {
   save(path: string, bytes: Uint8Array): Promise<DesktopRef>;
   saveAs(suggestedName: string, bytes: Uint8Array): Promise<DesktopRef | null>;
   takePending(): Promise<DesktopFile | null>;
+  recent(): Promise<DesktopRecent>;
+  /** null when the file is gone (the entry is then dropped); rejects for a path that is not on the list. */
+  openRecent(path: string): Promise<DesktopFile | null>;
+  remember(path: string): Promise<void>;
+  clearRecent(): Promise<void>;
   /** Grants `path` and keeps it for the next takePending() (command line, second launch). */
   queue(path: string): void;
 }
@@ -38,7 +46,7 @@ function checkBytes(bytes: unknown): Uint8Array {
 /** Must equal NOT_GRANTED in src/io/electron.ts (a value import from src/io is outside electron/'s layer rule). */
 export const NOT_GRANTED = 'not-granted';
 
-export function createHost(dialogs: Dialogs): Host {
+export function createHost(dialogs: Dialogs, list: Recent = createRecent(null)): Host {
   const granted = new Map<string, string>();
   let pending: string | null = null;
   const grant = (p: string): string => {
@@ -75,5 +83,26 @@ export function createHost(dialogs: Dialogs): Host {
     queue(path) {
       pending = grant(path);
     },
+    async recent() {
+      const { paths, dropped } = await list.list();
+      return { files: paths.map(refOf), dropped: dropped.map(refOf) };
+    },
+    async openRecent(path) {
+      const listed = typeof path === 'string' ? await list.find(resolve(path)) : undefined;
+      if (!listed) throw new Error(`${NOT_GRANTED}: not on the list of recent files`);
+      try {
+        return await read(grant(listed));
+      } catch (e) {
+        if (!(await fileGone(listed))) throw e;
+        await list.remove(listed);
+        return null;
+      }
+    },
+    async remember(path) {
+      const abs = typeof path === 'string' ? granted.get(keyOf(resolve(path))) : undefined;
+      if (!abs) throw new Error(`${NOT_GRANTED}: not a file this window opened or saved in this run`);
+      await list.add(abs);
+    },
+    clearRecent: () => list.clear(),
   };
 }

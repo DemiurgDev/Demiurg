@@ -51,8 +51,13 @@ class Store {
   result: ClimateResult | null = null;
   /** Erde als Vergleich (einmal gerechnet) */
   reference: ClimateResult | null = null;
-  checkpoints: CheckpointConfig = defaultCheckpoints as CheckpointConfig;
-  checkpointSource = 'config/pruefpunkte.json';
+  /** The checkpoint set of the world, else the standard one; it travels with the world file (setCheckpoints). */
+  get checkpoints(): CheckpointConfig {
+    return this.world.checkpoints?.config ?? (defaultCheckpoints as CheckpointConfig);
+  }
+  get checkpointSource(): string {
+    return this.world.checkpoints?.source ?? 'config/pruefpunkte.json';
+  }
   ringLightThresholdLux = 0.05;
   busy = false;
   lastMs = 0;
@@ -448,9 +453,12 @@ class Store {
     this.emit();
   }
 
-  setCheckpoints(cfg: CheckpointConfig, source: string): void {
-    this.checkpoints = cfg;
-    this.checkpointSource = source;
+  /** Loads a set into the world (an unsaved change); null goes back to the standard set. */
+  setCheckpoints(set: { source: string; config: CheckpointConfig } | null): void {
+    if (set) this.world.checkpoints = { source: set.source, config: set.config };
+    else if (this.world.checkpoints) delete this.world.checkpoints;
+    else return;
+    this.docEdited();
     this.recompute(0);
   }
 

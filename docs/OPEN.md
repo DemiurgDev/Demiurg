@@ -12,8 +12,7 @@ reads its block here first.
 ## 1. Waiting for the owner
 
 Approvals and product questions that block milestones are in
-[ROADMAP.md](ROADMAP.md) under "Waiting for the owner" (electron-builder download for M22,
-GitHub account, Obsidian behaviour, border resolution, experimental precipitation, unsigned installer). In addition:
+[ROADMAP.md](ROADMAP.md) under "Waiting for the owner" (GitHub account, Obsidian behaviour, border resolution, experimental precipitation, unsigned installer). In addition:
 
 - **Before the first push:** `npm run -s docs` can only refuse vault note names that once appeared in the
   repository. Add others (one regular expression per line) to the untracked `docs-deny.local.txt`. (M21)
@@ -100,7 +99,7 @@ GitHub account, Obsidian behaviour, border resolution, experimental precipitatio
   about 7 MB in `node_modules`. (M13)
 - The mtime poll stats the world file every 2 s while a globe leaf is open. (M13)
 
-### M22 (moisture, M18)
+### Moisture layers (M18): decide before 0.1.0 is published
 - **Owner decision:** the moisture layers meet the six Earth checks of the M18 brief but are wrong on a
   continental scale (eastern United States and south-east China are desert; steppe and desert cover 44 % of the
   land, Earth 30 %). They ship as two separate layers marked "(exp.)" next to the untouched thermal zone layer.
@@ -138,11 +137,11 @@ GitHub account, Obsidian behaviour, border resolution, experimental precipitatio
 - `CACHE_MODEL_VERSION` in `src/climate2d/cache.ts` must be raised by hand when the model or the field method
   changes its output; nothing enforces it (a changed golden is the signal). (M11)
 
-### M13 / M22 (plugin, packaging)
+### M9 / M13 (desktop app, plugin)
 - esbuild is a direct devDependency since M13 (owner decision 2026-12-21), but npm still has not approved its install
   script (`npm install-scripts approve esbuild`?); today the binary that tsx brought along is used. (M9, M13)
 - Nobody has used the desktop app by hand yet: visible window, real Windows dialogs, a vault folder with Obsidian
-  open (rename retries on EPERM are untested against a real lock). File association and double-click come with M22. (M9)
+  open (rename retries on EPERM are untested against a real lock). (M9)
 
 ### Creation flow (M16, M17)
 - Owner decision: the mass slider overwrites the luminosity with M⁴ each time it moves (the architecture's
@@ -170,9 +169,18 @@ GitHub account, Obsidian behaviour, border resolution, experimental precipitatio
 - The German text of the station card names "Moskau, Kairo, Jakutsk", its table shows the English names of
   `config/stations-result.json`. (M20)
 
-### M22 (release)
-- `dist/index.html` and `dist-plugin/main.js` carry no copyright notices of three.js and fflate, which MIT asks
-  for in distributed copies: ship THIRD-PARTY.md with the release or add a banner. (M21 review)
+### Before 0.1.0 is published (M22)
+- By hand, once: run the installer, double-click a `.world` file, look at SmartScreen's warning, uninstall.
+  `release:dry` never runs the installer. (M22)
+- `.github/workflows/ci.yml` and `release.yml` have never run on GitHub, and no BRAT install was tried: there is
+  no repository yet. (M22)
+- Owner decision: the app and the installer show Electron's default icon; there is none of our own. (M22)
+- Owner decision: `appId` `app.demiurg.desktop` (electron-builder.yml) identifies the installation for later
+  updates; change it now or not at all. (M22)
+- `npm audit` reports 8 findings (1 high, `tar`) in electron-builder's build tools; nothing of them is shipped.
+  Look again when electron-builder has a new release. (M22)
+- Owner decision: the portable zip keeps draft and recent files in `%APPDATA%\Demiurg`, not beside the exe
+  (`--user-data-dir` changes it, see INSTALL.md). (M22)
 
 ## 3. No milestone yet
 

@@ -35,6 +35,7 @@ export type Params = Record<string, string | number>;
 
 /** Translate a German source text. Unknown English entries fall back to the German text. */
 export function t(de: string, params?: Params): string {
-  const s = lang === 'en' ? (EN[de] ?? de) : de;
+  // own keys only: a text from a file may be "constructor"
+  const s = lang === 'en' && Object.hasOwn(EN, de) ? EN[de] : de;
   return params ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? String(params[k]) : m)) : s;
 }

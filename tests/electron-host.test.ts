@@ -10,6 +10,7 @@ import { createWorld, encodeWorld, type WorldDoc } from '../src/world';
 import { earthPreset, type Params } from '../src/model/params';
 import { createHost, NOT_GRANTED as HOST_NOT_GRANTED, type Host } from '../electron/host';
 import { withWorldExt, worldFileArg, writeFileAtomic } from '../electron/files';
+import { createRecent, RECENT_MAX } from '../electron/recent';
 import { fileStoreContract } from './io-contract';
 
 const base = mkdtempSync(join(tmpdir(), 'demiurg-host-'));
@@ -181,5 +182,107 @@ describe('Electron shell file logic', () => {
     expect(worldFileArg(['a.world'], cwd)).toBeNull();
     expect(withWorldExt('x')).toBe('x.world');
     expect(withWorldExt('x.zip')).toBe('x.zip');
+  });
+});
+
+describe('recent files (electron/recent.ts and host.ts)', () => {
+  const listed = async (h: Host) => (await h.recent()).files.map((f) => f.name);
+  /** A host whose list is kept in `<dir>/list.json`, and a dialog that opens whatever `next` names. */
+  function recentSetup(dir = join(base, `r${++n}`)) {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, 'list.json');
+    let next: string | null = null;
+    const host = createHost({ open: async () => next, saveAs: async () => next }, createRecent(file));
+    return {
+      dir, file, host,
+      async open(name: string) {
+        if (!existsSync(join(dir, name))) writeFileSync(join(dir, name), name);
+        next = join(dir, name);
+        const f = (await host.open())!;
+        await host.remember(f.path);
+        return f;
+      },
+    };
+  }
+
+  it('keeps the last 8 paths, newest first, each once, and nothing else; a new run reads them', async () => {
+    const a = recentSetup();
+    const names = Array.from({ length: RECENT_MAX + 2 }, (_, k) => `w${k}.world`);
+    for (const x of names) await a.open(x);
+    await a.open('w5.world');
+    const want = ['w5', 'w9', 'w8', 'w7', 'w6', 'w4', 'w3', 'w2'].map((x) => `${x}.world`);
+    expect(await listed(a.host)).toEqual(want);
+    expect(JSON.parse(readFileSync(a.file, 'utf8'))).toEqual(want.map((x) => join(a.dir, x)));
+    expect(await listed(recentSetup(a.dir).host)).toEqual(want);
+  });
+
+  it('after a restart a listed file opens and saves in place; any other path is refused', async () => {
+    const a = recentSetup();
+    await a.open('one.world');
+    const b = recentSetup(a.dir);
+    const path = join(a.dir, 'one.world'), other = join(a.dir, 'other.world');
+    writeFileSync(other, 'secret');
+    await expect(b.host.openRecent(other)).rejects.toThrow(new RegExp(`^${NOT_GRANTED}`));
+    await expect(b.host.remember(other)).rejects.toThrow(new RegExp(`^${NOT_GRANTED}`));
+    await expect(b.host.save(path, Uint8Array.from([1]))).rejects.toThrow(new RegExp(`^${NOT_GRANTED}`));
+    const f = (await b.host.openRecent(path))!;
+    expect([f.name, Buffer.from(f.bytes).toString()]).toEqual(['one.world', 'one.world']);
+    await b.host.save(path, Uint8Array.from([50]));
+    expect([...readFileSync(path)]).toEqual([50]);
+  });
+
+  it('a file that is gone is dropped, named once', async () => {
+    const a = recentSetup();
+    await a.open('keep.world');
+    await a.open('lose.world');
+    await a.open('late.world');
+    rmSync(join(a.dir, 'lose.world'));
+    const r = await a.host.recent();
+    expect([r.files.map((f) => f.name), r.dropped.map((f) => f.name)]).toEqual([['late.world', 'keep.world'], ['lose.world']]);
+    expect((await a.host.recent()).dropped).toEqual([]);
+    rmSync(join(a.dir, 'late.world')); // deleted between listing and the click
+    expect(await a.host.openRecent(join(a.dir, 'late.world'))).toBeNull();
+    expect(await listed(a.host)).toEqual(['keep.world']);
+  });
+
+  it.runIf(process.platform === 'win32')('a file on a drive that is not there stays listed', async () => {
+    const drive = [...'ZYXWVUTSRQ'].find((d) => !existsSync(`${d}:\\`))!;
+    const stick = `${drive}:\\Welten\\stick.world`;
+    const list = createRecent(null);
+    await list.add(stick);
+    const host = createHost({ open: async () => null, saveAs: async () => null }, list);
+    await expect(host.openRecent(stick)).rejects.toThrow(/ENOENT/);
+    const r = await host.recent();
+    expect([r.files.map((f) => f.path), r.dropped]).toEqual([[stick], []]);
+  });
+
+  it('"Liste leeren" empties it; a broken list file counts as empty', async () => {
+    const a = recentSetup();
+    await a.open('x.world');
+    await a.host.clearRecent();
+    expect(await listed(a.host)).toEqual([]);
+    expect(JSON.parse(readFileSync(a.file, 'utf8'))).toEqual([]);
+    writeFileSync(a.file, '{ not json');
+    expect(await listed(recentSetup(a.dir).host)).toEqual([]);
+  });
+
+  it('the document manager lists what was opened or saved, not what failed to open', async () => {
+    const dir = join(base, `r${++n}`);
+    mkdirSync(dir);
+    const file = join(dir, 'w.world'), junk = join(dir, 'junk.world'), saved = join(dir, 'new.world');
+    writeFileSync(file, encodeWorld(createWorld({ height: 4 })));
+    writeFileSync(junk, 'not a world');
+    let next = junk;
+    const host = createHost({ open: async () => next, saveAs: async () => saved }, createRecent(null));
+    const store = new ElectronFileStore({ ...host, onPending: () => {} });
+    const doc = { world: createWorld({ height: 4 }), params: earthPreset(), replace() {}, syncParams() {} };
+    const docs = new DocumentManager(doc, store, new MemoryDraftStore());
+    expect((await docs.open()).ok).toBe(false);
+    expect(await listed(host)).toEqual([]);
+    docs.newWorld();
+    expect((await docs.save()).ok).toBe(true);
+    next = file;
+    expect((await docs.open()).ok).toBe(true);
+    expect(await listed(host)).toEqual(['w.world', 'new.world']);
   });
 });

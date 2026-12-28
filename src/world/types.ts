@@ -3,6 +3,7 @@
 // (row 0 north, width = 2 * height). Land is elevation above seaLevelM; there is no land mask.
 
 import type { Params } from '../model/params';
+import type { WorldCheckpoints } from './checkpoints';
 
 export const WORLD_FORMAT = 'demiurg-world';
 /** The format version this code writes and the newest it reads. */
@@ -53,6 +54,11 @@ export interface WorldDoc {
    * at a new one. world.json key `retiredRegionIds`, written only when not empty (owner decision 2026-12-21).
    */
   retiredRegionIds?: string[];
+  /**
+   * A checkpoint set of this world (tab Prüfpunkte); missing: config/pruefpunkte.json. world.json key
+   * `checkpoints`, written only when set (owner decision 2026-12-28).
+   */
+  checkpoints?: WorldCheckpoints;
   /** Elevation in metres, Int16, row-major from the north-west corner. */
   elevation: Int16Array;
   /** Region index per cell (0 = none). */

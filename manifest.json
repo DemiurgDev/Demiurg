@@ -1,0 +1,9 @@
+{
+  "id": "demiurg",
+  "name": "Demiurg",
+  "version": "0.1.0",
+  "minAppVersion": "1.8.7",
+  "description": "Shows a Demiurg world (.world file) as a 3D globe in the sidebar.",
+  "author": "Demiurg",
+  "isDesktopOnly": true
+}

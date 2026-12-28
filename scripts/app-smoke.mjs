@@ -10,26 +10,36 @@
 // 5 "Neu" + "Speichern" goes through the save dialog; 6 "Öffnen" through the open dialog; 7 restart with unsaved
 // changes in the draft and a file on the command line: the page asks, declining keeps the draft, and "Speichern"
 // asks once with the original path preselected; 8 "Raster verfeinern" (2880 x 1440), a stroke, Speichern in place and
-// Öffnen give the same raster. Page errors, console errors and any http(s)/ws request fail the run.
-//   node scripts/app-smoke.mjs [--build] [--show] [--keep]
+// Öffnen give the same raster; 9 a checkpoint set loaded in the Prüfpunkte tab is saved with the world, comes back
+// with its source on reopening, and "Standard" removes it from the file; 10 recent files: after two more opens and a
+// restart without a file, the start screen lists them and one click opens the first; a deleted file leaves the list
+// with a note (header "Zuletzt"), and "Liste leeren" empties it. Page errors, console errors and any http(s)/ws
+// request fail the run.
+//   node scripts/app-smoke.mjs [--build] [--show] [--keep] [--exe PATH]
+//   --exe    test a packaged app (release/build/win-unpacked/Demiurg.exe) instead of the built shell. A packaged
+//            Electron ignores -r, so the exe is first started once as shipped (empty user-data dir, dialogs stubbed
+//            after the launch), and the steps then run on a temp copy of its folder whose resources/app loads the dialog
+//            stub before the shipped app.asar. The app itself holds no test hook.
 //   --build  run vite build and the esbuild bundling first (otherwise a bundle or dist/index.html older than its
 //            sources fails); --show  show the window;
 //   --keep   keep the temp folder
 // Exit 0 ok, 1 failed, 2 wrong usage.
 import { _electron } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tsImport } from 'tsx/esm/api';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const KNOWN = ['--build', '--show', '--keep'];
-if (argv.some((a) => !KNOWN.includes(a))) {
-  console.error(`usage: app-smoke.mjs [${KNOWN.join('] [')}]`);
+const exeAt = argv.indexOf('--exe');
+const packaged = exeAt < 0 ? null : (argv.splice(exeAt, 2)[1] ?? '');
+if (packaged === '' || argv.some((a) => !KNOWN.includes(a))) {
+  console.error(`usage: app-smoke.mjs [${KNOWN.join('] [')}] [--exe PATH]`);
   process.exit(2);
 }
 const MAIN = join(root, 'dist-electron', 'main.cjs');
@@ -60,13 +70,16 @@ async function main() {
   }
   for (const f of [join(root, 'dist', 'index.html'), MAIN, join(root, 'dist-electron', 'preload.cjs')])
     if (!existsSync(f)) return fail(`${f.slice(root.length + 1)} missing: run with --build`);
-  if (!argv.includes('--build')) {
+  if (packaged && !existsSync(resolve(packaged))) return fail(`${packaged} is missing`);
+  if (!argv.includes('--build') && !packaged) {
     sh(['scripts', 'build-electron.mjs'], ['--check']);
     const newest = (d) => readdirSync(d, { withFileTypes: true }).reduce((m, e) => Math.max(m, e.isDirectory() ? newest(join(d, e.name)) : statSync(join(d, e.name)).mtimeMs), 0);
     const src = Math.max(newest(join(root, 'src')), statSync(join(root, 'index.html')).mtimeMs);
     if (statSync(join(root, 'dist', 'index.html')).mtimeMs < src) return fail('dist/index.html is older than src/: run with --build');
   }
-  const electronExe = createRequire(import.meta.url)('electron');
+  let electronExe = packaged ? resolve(packaged) : createRequire(import.meta.url)('electron');
+  // a packaged exe brings its own main script and takes no -r
+  const shellArgs = packaged ? [] : ['-r', STUB, MAIN];
   if (typeof electronExe !== 'string' || !existsSync(electronExe)) return fail('the Electron binary is missing (node node_modules/electron/install.js)');
 
   const { decodeWorld, worldInputHash } = await tsImport(pathToFileURL(join(root, 'src/world/index.ts')).href, import.meta.url);
@@ -95,7 +108,7 @@ async function main() {
   async function launch(file, startConfirms = []) {
     app = await _electron.launch({
       executablePath: electronExe,
-      args: ['-r', STUB, MAIN, `--user-data-dir=${udd}`, file],
+      args: [...shellArgs, `--user-data-dir=${udd}`, ...(file ? [file] : [])],
       env: { ...env, DEMIURG_SMOKE_CONFIRM: JSON.stringify(startConfirms.map(([re, accept]) => ({ re: re.source, accept }))) },
       cwd: work,
       timeout: 60000,
@@ -148,6 +161,10 @@ async function main() {
   const workFiles = () => readdirSync(work).sort().join(',');
 
   try {
+    if (packaged) {
+      lines.push(await asShipped(electronExe, join(tmp, 'shipped-data'), work, env));
+      electronExe = stubbedCopy(electronExe, join(tmp, 'app'));
+    }
     let a = await launch(fixture);
 
     // 1. window and isolation
@@ -166,7 +183,7 @@ async function main() {
     check(shell.title === 'Demiurg' && pageSide.title === 'Demiurg', `window title "${shell.title}" / page title "${pageSide.title}", expected Demiurg`);
     check(shell.ci === true && shell.sandbox === true && shell.node === false, 'web preferences are not contextIsolation + sandbox without nodeIntegration');
     check(pageSide.require === 'undefined' && pageSide.process === 'undefined', 'the page sees Node globals');
-    check(pageSide.bridge === 'onPending,open,save,saveAs,takePending', `the bridge exposes "${pageSide.bridge}"`);
+    check(pageSide.bridge === 'clearRecent,onPending,open,openRecent,recent,remember,save,saveAs,takePending', `the bridge exposes "${pageSide.bridge}"`);
     check(pageSide.fetch === 'blocked', `the page read a file outside dist/ (${pageSide.fetch})`);
     check(resolve(shell.userData) === resolve(udd), `userData is ${shell.userData}, not the temp dir`);
 
@@ -195,7 +212,7 @@ async function main() {
     await a.paint(-20);
     await a.expectConfirm(/ungespeicherte Änderungen/, true);
     const t0 = Date.now();
-    const r2 = spawnSync(electronExe, ['-r', STUB, MAIN, `--user-data-dir=${udd}`, second], { env, cwd: work, timeout: 30000 });
+    const r2 = spawnSync(electronExe, [...shellArgs, `--user-data-dir=${udd}`, second], { env, cwd: work, timeout: 30000 });
     await a.until('the second-launch file', async () => (await a.state()).name === 'second.world' && (await a.raster()) === FIXTURE_RASTER);
     const wins = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length);
     const seen4 = await a.seen();
@@ -258,6 +275,73 @@ async function main() {
     check(size8 === '2880x1440' && disk8.raster === p8.raster && disk8.input === p8.input, 'the refined world was not saved and reopened unchanged');
     check(calls8.length === 2 && calls8[1] === 'open', 'saving the refined world opened a dialog instead of writing in place');
     check(workFiles() === 'fixture.world,neu.world,second.world', `work folder at the end: ${workFiles()}`);
+
+    // 9. a checkpoint set travels with the world
+    const cpFile = join(tmp, 'mein-satz.json');
+    writeFileSync(cpFile, JSON.stringify({ version: 1, pruefpunkte: [{ id: 'mild', name: 'Mild', saeulen: ['binnen'], jahresmittel: { min: 5 } }] }));
+    const openViaDialog = async (path) => {
+      await a.dlg({ open: [path] });
+      await a.page.click('[data-doc="open"]');
+      await a.until(`opening ${path}`, async () => (await a.state()).name === path.split(/[\\/]/).pop() && !(await a.state()).dirty);
+    };
+    const newWorld = async () => {
+      await a.page.click('[data-doc="new"]');
+      await a.page.click('[data-doc="create"]');
+      await a.until('the new world', async () => (await a.state()).name === null);
+    };
+    const save = async () => {
+      await a.page.click('[data-doc="save"]');
+      await a.until('the save', async () => !(await a.state()).dirty);
+    };
+    const shownSet = () => a.ev(() => `${document.querySelector('#view [data-cp="source"]')?.textContent ?? ''} / ${window.__app.store.result?.checkpoints.map((c) => c.id).join(',')}`);
+    const fileSet = (p) => decodeWorld(new Uint8Array(readFileSync(p))).doc.checkpoints;
+    await a.page.click('#tabs button[data-tab="pruef"]');
+    await a.page.locator('#view [data-cp="file"]').setInputFiles(cpFile);
+    await a.until('the loaded set', async () => /mein-satz\.json \/ mild$/.test(await shownSet()), 60000);
+    check((await a.state()).dirty, 'loading a checkpoint set did not mark the world as changed');
+    await save();
+    check(fileSet(fixture)?.source === 'mein-satz.json', 'the saved file does not carry the checkpoint set');
+    await newWorld();
+    await a.until('the standard set in a new world', async () => /pruefpunkte\.json \/ riffe,/.test(await shownSet()), 60000);
+    await openViaDialog(fixture);
+    await a.until('the set of the reopened file', async () => /mein-satz\.json \/ mild$/.test(await shownSet()), 60000);
+    await a.page.click('#view [data-cp="reset"]');
+    await a.until('the standard set', async () => /pruefpunkte\.json \/ riffe,/.test(await shownSet()) && (await a.state()).dirty, 60000);
+    await save();
+    check(fileSet(fixture) === undefined, '"Standard" left the checkpoint set in the file');
+    lines.push('checkpoints: loaded set saved, back with its source after reopening, "Standard" removed it from the file');
+
+    // 10. recent files
+    await openViaDialog(second);
+    await openViaDialog(fixture);
+    await newWorld(); // a pristine world clears the draft, so the next start shows the start screen
+    await a.ev(() => window.__app.docs.flushDraft());
+    await app.close();
+    a = await launch(null);
+    const entries = (scope) => a.ev((s) => [...document.querySelectorAll(`${s} [data-recent="open"]`)].map((b) => b.textContent).join(','), scope);
+    await a.until('the list on the start screen', async () => (await entries('#view')) === 'fixture.world,second.world,neu.world');
+    // a drop noticed through the header reaches the start screen's list too
+    rmSync(neu);
+    await a.page.click('[data-doc="recent"]');
+    await a.until('both lists without the deleted file', async () =>
+      (await entries('[data-doc="recent-box"]')) === 'fixture.world,second.world' && (await entries('#view')) === 'fixture.world,second.world');
+    await a.page.click('#view [data-recent="open"] >> nth=0');
+    await a.until('the recent file', async () => (await a.state()).name === 'fixture.world');
+    const calls10 = await a.dlg();
+    check(!calls10.length, `opening a recent file showed a dialog (${calls10.join(' ')})`);
+    await a.paint(15);
+    await save();
+    check(!(await a.dlg()).length, 'a file opened from the list was not saved in place');
+    rmSync(second);
+    await a.page.click('[data-doc="recent"]');
+    await a.until('the list in the header', async () => (await entries('[data-doc="recent-box"]')) === 'fixture.world');
+    const goneNote = await a.ev(() => document.querySelector('[data-recent="gone"]')?.textContent ?? '');
+    check(goneNote.includes('second.world'), `no note about the deleted file: "${goneNote}"`);
+    await a.page.click('[data-recent="clear"]');
+    await a.until('the empty list', async () => !!(await a.page.$('[data-doc="recent-box"] [data-recent="empty"]')));
+    const listFile = JSON.parse(readFileSync(join(udd, 'recent-files.json'), 'utf8'));
+    check(Array.isArray(listFile) && listFile.length === 0, 'the list file is not empty after "Liste leeren"');
+    lines.push(`recent files: listed after a restart, first opened with one click and saved in place, deleted one dropped with a note, list cleared`);
     check(!(await a.seen()).some((x) => x.startsWith('UNEXPECTED')), 'an unexpected message box came up');
     check(!problems.length, problems[0]);
     console.log(lines.join('\n'));
@@ -270,6 +354,43 @@ async function main() {
     if (argv.includes('--keep')) console.log(`kept ${tmp}`);
     else rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+/** One start of the packaged exe as it is: its window comes up on the start screen, from inside app.asar. */
+async function asShipped(exe, udd, cwd, env) {
+  mkdirSync(udd);
+  const app = await _electron.launch({ executablePath: exe, args: [`--user-data-dir=${udd}`], env, cwd, timeout: 60000 });
+  try {
+    // nothing should ask anything here; if something does, no native dialog comes up and the step fails
+    await app.evaluate(({ dialog }) => {
+      globalThis.__asked = [];
+      for (const f of ['showOpenDialog', 'showSaveDialog', 'showMessageBox', 'showOpenDialogSync', 'showSaveDialogSync', 'showMessageBoxSync', 'showErrorBox'])
+        dialog[f] = () => void globalThis.__asked.push(f);
+    });
+    const page = await app.firstWindow();
+    await page.waitForSelector('[data-start="earth"]', { timeout: 60000 });
+    const asked = await app.evaluate(() => globalThis.__asked);
+    check(!asked.length, `the exe asked at start-up (${asked.join(' ')})`);
+    const main = await app.evaluate(({ app: x }) => ({ packaged: x.isPackaged, path: x.getAppPath(), version: x.getVersion(), userData: x.getPath('userData') }));
+    const title = await page.title();
+    check(main.packaged && /app\.asar$/.test(main.path), `the exe does not run its app.asar (${main.path})`);
+    check(resolve(main.userData) === resolve(udd), `userData is ${main.userData}, not the temp dir`);
+    check(title === 'Demiurg', `page title "${title}"`);
+    return `as shipped: ${basename(exe)} ${main.version} from app.asar, start screen`;
+  } finally {
+    await app.close();
+  }
+}
+
+/** A copy of the packaged folder in which resources/app loads the dialog stub and then the shipped app.asar. */
+function stubbedCopy(exe, to) {
+  cpSync(dirname(exe), to, { recursive: true });
+  const res = join(to, 'resources');
+  renameSync(join(res, 'app.asar'), join(res, 'shipped.asar'));
+  mkdirSync(join(res, 'app'));
+  writeFileSync(join(res, 'app', 'package.json'), JSON.stringify({ name: 'demiurg', main: 'main.cjs' }));
+  writeFileSync(join(res, 'app', 'main.cjs'), `require(${JSON.stringify(STUB)});\nrequire('../shipped.asar/dist-electron/main.cjs');\n`);
+  return join(to, basename(exe));
 }
 
 function fail(reason, lines = [], problems = []) {

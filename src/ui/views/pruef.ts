@@ -4,10 +4,10 @@ import { COLUMNS } from '../../model/analysis';
 import { LineChart, Strips, de, fmtLat } from '../charts';
 import { CONTEXT, SERIES } from '../colors';
 import { store } from '../store';
-import defaultCheckpoints from '../../../config/pruefpunkte.json';
 import { card, download, el, rangesText, tile } from './common';
 import { azgaarNoteText, beltName, checkpointNoteText, checkpointValueLabel, columnLabel, tierNoteText, worldName } from '../model-text';
 import { t } from '../../i18n/t';
+import { checkpointProblem } from '../../world';
 
 export function renderPruef(root: HTMLElement, r: ClimateResult): void {
   root.append(checkpointsCard(r));
@@ -25,13 +25,14 @@ function tableHead(...titles: string[]): HTMLElement {
 function checkpointsCard(r: ClimateResult): HTMLElement {
   const c = card(
     t('Prüfpunkte'),
-    t('Für jeden Punkt die Breiten (Nord und Süd), auf denen das vereinfachte Kriterium erfüllt ist. Die Kriterien stehen in config/pruefpunkte.json und lassen sich hier laden und speichern.'),
+    t('Für jeden Punkt die Breiten (Nord und Süd), auf denen das vereinfachte Kriterium erfüllt ist. Die Kriterien stehen in config/pruefpunkte.json und lassen sich hier laden und speichern. Ein geladener Satz wird mit der Welt gespeichert; „Standard“ entfernt ihn.'),
   );
   const ctr = el('div', 'controls-row');
   const file = el('input') as HTMLInputElement;
   file.type = 'file';
   file.accept = '.json,application/json';
   file.style.display = 'none';
+  file.dataset.cp = 'file'; // data-cp: test hooks
   const load = el('button', undefined, t('Prüfpunkte laden …'));
   load.addEventListener('click', () => file.click());
   file.addEventListener('change', async () => {
@@ -39,8 +40,10 @@ function checkpointsCard(r: ClimateResult): HTMLElement {
     if (!f) return;
     try {
       const cfg = JSON.parse(await f.text()) as CheckpointConfig;
-      if (!Array.isArray(cfg.pruefpunkte)) throw new Error(t('Feld „pruefpunkte“ fehlt.'));
-      store.setCheckpoints(cfg, f.name);
+      const bad = checkpointProblem(cfg);
+      if (bad && bad.at === null) throw new Error(t('Feld „pruefpunkte“ fehlt.'));
+      if (bad) throw new Error(t('Prüfpunkt {n}: Feld „{key}“ hat keinen gültigen Wert.', { n: bad.at! + 1, key: bad.key }));
+      store.setCheckpoints({ source: f.name, config: cfg });
     } catch (e) {
       alert(t('Datei nicht lesbar: {error}', { error: e instanceof Error ? e.message : String(e) }));
     }
@@ -48,8 +51,11 @@ function checkpointsCard(r: ClimateResult): HTMLElement {
   const save = el('button', undefined, t('Speichern'));
   save.addEventListener('click', () => download('pruefpunkte.json', JSON.stringify(store.checkpoints, null, 2), 'application/json'));
   const reset = el('button', undefined, t('Standard'));
-  reset.addEventListener('click', () => store.setCheckpoints(defaultCheckpoints as CheckpointConfig, 'config/pruefpunkte.json'));
-  ctr.append(load, save, reset, el('span', 'note', t('Quelle: {source}', { source: store.checkpointSource })), file);
+  reset.dataset.cp = 'reset';
+  reset.addEventListener('click', () => store.setCheckpoints(null));
+  const source = el('span', 'note', t('Quelle: {source}', { source: store.checkpointSource }));
+  source.dataset.cp = 'source';
+  ctr.append(load, save, reset, source, file);
   c.append(ctr);
 
   const cv = el('canvas', 'chart');
