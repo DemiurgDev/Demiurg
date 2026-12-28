@@ -204,8 +204,8 @@ export async function tabsDump(browser, file, lang, { explore = true, thorough =
   }
 }
 
-// German quotes and file names, and the name Köppen, stay in the English text.
-const KEPT = /„[^“]*“|Köppen/g;
+// German quotes and file names, and the names Köppen and van der Ent, stay in the English text.
+const KEPT = /„[^“]*“|Köppen|van der Ent/g;
 
 export async function tabsChecks(browser, file) {
   // the German first views prove that the stop-list sees these texts at all

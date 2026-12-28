@@ -15,7 +15,7 @@ function regionName(id: string, fallback: string): string {
     sahara: t('Sahara'), arabia: t('Arabien (Rub al-Chali)'), australia: t('Zentralaustralien'), amazon: t('Amazonasbecken'), congo: t('Kongobecken'),
     westeurope: t('Westeuropa'), atacama: t('Atacama'), 'india-west': t('Indien, Westküste (Monsun)'), patagonia: t('Patagonien östlich der Anden'),
     kazakhstan: t('Kasachische Steppe und Wüsten'), siberia: t('Mittelsibirische Taiga'), somalia: t('Horn von Afrika'), useast: t('Osten der USA'),
-    sechina: t('Südostchina'), queensland: t('Küste von Queensland'), greatbasin: t('Großes Becken'),
+    sechina: t('Südostchina'), queensland: t('Küste von Queensland'), sebrazil: t('Südostbrasilien'), newsouthwales: t('Küste von New South Wales'), greatbasin: t('Großes Becken'),
   };
   return names[id] ?? fallback;
 }
@@ -29,10 +29,11 @@ export function moistureCard(): HTMLElement {
   c.dataset.card = 'moisture';
   const met = result.rows.filter((r) => r.ok).length;
   c.append(
-    el('p', undefined, t('Luftweg: Die Luft zieht mit den Windgürteln des Modells entlang der Breite. Über Meer füllt sie sich mit der Länge {sea} km auf, über Land regnet sie mit {land} km aus (Regen ∝ Feuchte × Sättigung). In der Höhe h trägt sie höchstens exp(−h / {h} m) (Skalenhöhe des Wasserdampfs, nicht mit Schwerkraft oder Temperatur skaliert); der Überschuss fällt als Steigungsregen mit dem Gewicht {up} km. Die Windgürtel gehen über ±{blend}° ineinander über, das Ergebnis ist über ±{mix}° Breite gemittelt.', {
+    el('p', undefined, t('Winde: Passat vom Subtropenhoch zur Konvergenzlinie, Westwinde vom Hoch zur Polargrenze, polare Ostwinde zurück. Auf 1 km entlang der Breite kommen {s} km quer dazu (Annahme): Passat und polare Ostwinde zum Äquator hin, Westwinde zum Pol hin. Die Konvergenzlinie ist die ITCZ der Landsäule; gerechnet wird mit ihrer südlichsten und ihrer nördlichsten Lage im Jahr, die Monate liegen dazwischen, und die Hadley-Grenze wandert mit. Passat, der den Äquator überquert, dreht und weht als Monsun aus Westen. Die Westwinde beginnen mit der Feuchte, die der Passat am Hoch hat. Alles folgt aus den Gürteln des Laufs, nichts aus der Geografie der Erde.', { s: fmtNum(o.slope, 1) })),
+    el('p', undefined, t('Luftweg: Über Meer füllt sich die Luft mit der Länge {sea} km auf, über Land regnet sie mit {land} km aus (Regen ∝ Feuchte × Sättigung; das sind die 3000 km der Kontinentalität, geteilt durch 1 − 0,4, weil 40 % des Regens über Land aus Verdunstung an Land stammen, van der Ent u. a. 2010). In der Höhe h trägt sie höchstens exp(−h / {h} m) (Skalenhöhe des Wasserdampfs, nicht mit Schwerkraft oder Temperatur skaliert); der Überschuss fällt als Steigungsregen mit dem Gewicht {up} km. Die Windgürtel gehen über ±{blend}° ineinander über, das Ergebnis ist über ±{mix}° Breite gemittelt.', {
       sea: fmtNum(o.seaKm, 0), land: fmtNum(o.landKm, 0), h: fmtNum(o.vapourScaleM, 0), up: fmtNum(o.upliftKm, 0), blend: fmtNum(o.beltBlendDeg, 0), mix: fmtNum(o.mixDeg, 0),
     })),
-    el('p', undefined, t('Feuchtegürtel: Regengürtel um die ITCZ der Meersäule (Faktor 0,5 im Abstand „Regengürtel ±“ der Parameterleiste). Außerhalb des Regengürtels gilt der Faktor {floor}: das Verhältnis des Regens der Subtropen zu dem der ITCZ im zonalen Mittel der Erde (etwa 2 zu 6 mm je Tag). Über ±{blend}° um den polseitigen Rand des Trockengürtels steigt er auf 1 und bleibt es bis zum Pol. Im Regengürtel hängt der Anteil {r} des Regens nicht am Luftweg (die Luft strömt von beiden Seiten zusammen, nasses Land gibt Wasser zurück).', {
+    el('p', undefined, t('Feuchtegürtel: Regengürtel um die ITCZ der Meersäule und um die der Landsäule (Faktor 0,5 im Abstand „Regengürtel ±“ der Parameterleiste). Außerhalb des Regengürtels gilt der Faktor {floor}: das Verhältnis des Regens der Subtropen zu dem der ITCZ im zonalen Mittel der Erde (etwa 2 zu 6 mm je Tag). Über ±{blend}° um den polseitigen Rand des Trockengürtels steigt er auf 1 und bleibt es bis zum Pol. Im Regengürtel hängt der Anteil {r} des Regens nicht am Luftweg (die Luft strömt von beiden Seiten zusammen, nasses Land gibt Wasser zurück). Wo der Passat feucht vom Meer kommt, steigt der Faktor des Trockengürtels mit der Sättigung des Passats bis auf 1: Das steht für die Westseite eines Subtropenhochs, wo die Luft polwärts strömt und aufsteigt (Annahme).', {
       floor: fmtNum(o.dryFloor, 1), r: fmtNum(o.convergentShare, 1), blend: fmtNum(o.beltBlendDeg, 0),
     })),
     el('p', undefined, t('Trockenzonen: Steppe unter dem Index {s}, Wüste unter der Hälfte davon; die Grenze sinkt zwischen {a} °C und {b} °C Jahresmittel linear auf null. Eis und Tundra bleiben, wie sie sind.', {
@@ -64,7 +65,7 @@ export function moistureCard(): HTMLElement {
   c.append(
     table,
     el('p', 'note', t('Erde = Köppen-Klasse der Region (B ist trocken). Modell = trocken, wenn mindestens die Hälfte des Landes der Region Steppe oder Wüste ist, feucht bei höchstens einem Zehntel. Index und Luftweg sind Flächenmittel über das Land der Region.')),
-    el('p', 'note', t('Woher die Fehler kommen: Verfehlt werden vor allem Gebiete, deren Regen mit Winden quer zur Breite kommt (Monsun in Indien und China, Golf von Mexiko), das Horn von Afrika aus demselben Grund in die andere Richtung, und Gebiete knapp an der Trockengrenze (Patagonien, Kasachstan, Queensland). Lies die Ebenen als Muster (nasse Luvküsten, Regenschatten, trockenes Inneres), nicht als Vorhersage.')),
+    el('p', 'note', t('Woher die Fehler kommen: Im Osten der USA, in Südostchina und in Südostbrasilien ist die Küste feucht, das Hinterland aber Steppe: Hinter Bergen bekommt die Luft über Land keine Feuchte zurück, und die Tiefs, die im Winter Meeresluft ins Land ziehen, fehlen. Indiens Westküste bleibt zur Hälfte Steppe, weil der schräge Nordostpassat die meiste Zeit trocken aus Innerasien kommt und der Monsun nur bis zur ITCZ der Landsäule reicht (auf der Erde 14° N); mit einem flacheren Wind (höchstens 0,25 km quer je km) wäre sie feucht. Das Horn von Afrika ist zu feucht, Patagonien liegt knapp über der Trockengrenze. Lies die Ebenen als Muster (nasse Luvküsten, Regenschatten, trockenes Inneres), nicht als Vorhersage.')),
   );
   return c;
 }

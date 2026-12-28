@@ -27,7 +27,7 @@ fn seaIceField(d: Downscale, month: number, out = new Float32Array(d.w.length)):
 fn zoneField(d: Downscale, out = new Uint8Array(d.w.length)): Uint8Array
 iface: BandTables{8} Downscale{11}
 const: LAPSE_K_PER_KM SEA_ICE_MIN_M ZONE_ORDER
-dryzone.ts 63L - dryzone: the climate zone per cell with steppe and desert, from the thermal zone (downscale.ts) and the annual moisture index (moisture.ts).
+dryzone.ts 61L - dryzone: the climate zone per cell with steppe and desert, from the thermal zone (downscale.ts) and the annual moisture index (moisture.ts).
 uses: climate2d/downscale, climate2d/moisture, model/analysis
 fn steppeLimit(annualC: number): number
 fn climateZoneField(d: Downscale, m: Moisture, out = new Uint8Array(d.w.length)): Uint8Array - Climate zone of every cell: 0 = sea, k >= 1 = MOIST_ZONE_ORDER[k - 1].
@@ -40,29 +40,36 @@ fn continentality(src: MapSource, radiusKm: number, belts: WindBelts, o: FetchOp
 fn meridionalBoxMean(swept: Float32Array, W: number, H: number, mixDeg: number): Float32Array
 iface: FetchOptions{4} WindBelts{2}
 const: FETCH_DEFAULTS
-index.ts 17L - src/climate2d: what connects the map and the climate model. - derive: map -> the model's SurfaceInput, the land fraction per band (coupling…
-uses: climate2d/cache, climate2d/derive, climate2d/downscale, climate2d/dryzone, climate2d/fetch, climate2d/moisture, climate2d/render, climate2d/stations
+index.ts 18L - src/climate2d: what connects the map and the climate model. - derive: map -> the model's SurfaceInput, the land fraction per band (coupling…
+uses: climate2d/cache, climate2d/derive, climate2d/downscale, climate2d/dryzone, climate2d/fetch, climate2d/march, climate2d/moisture, climate2d/render, climate2d/stations
 reexport * from ./derive
 reexport * from ./fetch
 reexport * from ./downscale
 reexport * from ./stations
 reexport * from ./cache
 reexport * from ./render
+reexport * from ./march
 reexport * from ./moisture
 reexport * from ./dryzone
-moisture.ts 274L - moisture: a moisture index per land cell and the climate zone that follows from it (docs/milestones/M18.md).
-uses: climate2d/derive, climate2d/fetch, map/index, model/analysis
+march.ts 217L - march: the moisture the air still carries when the model's winds bring it to a cell (docs/milestones/M18.md, M26.md).
+uses: climate2d/derive, climate2d/fetch, map/index
+fn beltRamp(x: number, blendDeg: number): number
+fn moistureMarch(src: MapSource, radiusKm: number, belts: MarchBelts, o: MoistureOptions = MOISTURE_DEFAULTS): March - The march of both seasons. `radiusKm` is the planet's radius.
+iface: MoistureOptions{9} MarchBelts{1} March{3}
+const: MOISTURE_DEFAULTS
+moisture.ts 154L - moisture: a moisture index per land cell from the humidity belts of a model run and the march of the air (march.ts) (docs/milestones/M18.md…
+uses: climate2d/derive, climate2d/march, map/index, model/analysis
 fn humidityBelts(r: ClimateResult, rainHalfWidthDeg: number): HumidityBelts
-fn moistureMarch(src: MapSource, radiusKm: number, belts: WindBelts, o: MoistureOptions = MOISTURE_DEFAULTS): Float32Array
 fn rainBelt(latDeg: number, itczDeg: number, halfWidthDeg: number): number
 fn extratropicalBelt(latDeg: number, belts: HumidityBelts, o: MoistureOptions = MOISTURE_DEFAULTS): number
-fn prepareMoisture(src: MapSource, march: Float32Array, belts: HumidityBelts, …): Moisture - Joins a march with the humidity belts of one run.
+fn prepareMoisture(src: MapSource, march: March, belts: HumidityBelts, o: MoistureOptions = MOISTURE_DEFAULTS): Moisture - Joins a march with the humidity belts of one run.
 fn moistureIndex(m: Moisture, index: number, period?: number): number
-fn moistureField(m: Moisture, period?: number, out = new Float32Array(m.march.length)): Float32Array - Index of every cell (see moistureIndex): 0..1 on land, NaN on sea.
+fn meanMarch(m: Moisture, index: number): number - The march F of one cell as the mean of the two seasons, 0..1.
+fn moistureField(m: Moisture, period?: number, out = new Float32Array(m.src.elevation.length)): Float32Array - Index of every cell (see moistureIndex): 0..1 on land, NaN on sea.
 fn oceanShare(src: MapSource): number - Share of sea of a map by area, 0..1.
 fn oceanShareOk(share: number): boolean
-iface: MoistureOptions{8} HumidityBelts{3} Moisture{8}
-const: MOISTURE_DEFAULTS MOISTURE_OCEAN_RANGE
+iface: HumidityBelts{3} Moisture{7}
+const: MOISTURE_OCEAN_RANGE
 render.ts 91L - render: per-cell fields -> RGBA pixels for the map layer of the GlobeViewer (same layout as src/map/compose.ts: row 0 north, row-major RGBA…
 uses: climate2d/derive, map/index
 fn composeScalar(src: MapSource, values: ArrayLike<number>, style: ScalarStyle): RgbaPixels - A scalar per cell on a colour ramp (clamped at its ends).
@@ -132,7 +139,7 @@ cls GlobeViewer: mount, setZonalField, setDay, setMapTexture, updateRows, get ma
 iface: RgbaImage{3} Ring{4} SunRing{4} LatCircle{2} GlobeViewerOptions{4} LatLonDeg{2} SurfaceRing{2}
 const: FULL_UPLOAD_SHARE FOV_DEG
 ## i18n/
-en.ts 1052L - English dictionary. Key = the German source text used in t('…'); value = the English text.
+en.ts 1055L - English dictionary. Key = the German source text used in t('…'); value = the English text.
 const: EN
 format.ts 13L - Locale number formatting.
 uses: i18n/t
@@ -546,7 +553,7 @@ uses: i18n/format, i18n/t, model/constellation, ui/sidebar, ui/store, ui/views/c
 fn mountStepper(host: HTMLElement, show: (tab: string) => void): Stepper
 iface: Stepper{4}
 type: Step
-store.ts 592L - Anwendungszustand und Anbindung an die Klima-Worker.
+store.ts 594L - Anwendungszustand und Anbindung an die Klima-Worker.
 uses: climate2d/index, config/pruefpunkte.json, i18n/t, io/documents, map/index, model/analysis, model/constants, model/margin, model/params, model/ringscan, model/stability, model/surface, presets/demo, worker/climate.worker, worker/protocol, world/index
 const store = new Store: get checkpoints, get checkpointSource, subscribe, emit, setWorld, surface, replace, refine, syncParams, get fieldsStale, docEdited, loadWorld, worldRowsChanged, regionsEdited, mapEdited, recompute, recomputeFromMap, selectCycle, touch, setParams, setCheckpoints, checkStability, runRingScan, runStabilityMap, ringScanKey, stabMapKey, paramsKey
 iface: Fields{6} Stability{3}
@@ -564,7 +571,7 @@ fn dayTicks(r: ClimateResult): { d: number; label: string }[]
 fn download(name: string, text: string, type = 'text/plain'): void - Downloads ohne Server
 fn rangesText(rs: [number, number][]): string
 const: COLUMN_OPTS
-feuchte.ts 70L - Card "Feuchte und Trockenzonen" of the assumptions view: the assumptions of the experimental moisture layers and their published result on …
+feuchte.ts 71L - Card "Feuchte und Trockenzonen" of the assumptions view: the assumptions of the experimental moisture layers and their published result on …
 uses: climate2d/index, config/moisture-result.json, i18n/format, i18n/t, ui/views/common
 fn moistureCard(): HTMLElement
 gastring.ts 345L - Gaststern-Zyklus und Ring: Licht, Erwärmung, Ringwinter, Ringlicht, Sternwochen.

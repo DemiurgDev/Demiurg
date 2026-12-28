@@ -75,7 +75,7 @@ is off (the app says the same under "Assumptions & calibration"):
 - **Snowball threshold:** 1D models tip into a snowball earlier than full climate models. Near the threshold a small change of the map can flip the result.
 - **Errors of the calibration:** In summer the land column is 3 to 6 K too cold at 10–40° N and 20–50° S (no deserts, one albedo for land and sea). 15 of 32 target values over land are missed.
 - **Errors at weather stations:** At 17 weather stations the temperature layer is off (RMSE) by 7.8 K in January and 4.8 K in July. Without ocean currents Reykjavik is 16 K too cold in January; without the Siberian inversion Yakutsk is 11 K too warm.
-- **Moisture layers (experimental):** Zonal winds only, no monsoon: the east sides of the continents at 25–40° appear as desert (eastern United States, south-east China), and steppe and desert cover 44 % of the land instead of 30 %. Not captured: ocean currents, evaporative demand, rainy seasons, lakes, rivers, vegetation. The index is a relative supply of rain, not millimetres.
+- **Moisture layers (experimental):** The winds follow from latitude and season only, not from longitude: the land behind the humid east coasts at 25–40° is too dry (eastern United States, south-east China), and the monsoon does not reach far enough north. On Earth steppe and desert cover 32 % of the land (30 % in reality), but not everywhere in the right place. Not captured: cyclones, ocean currents, evaporative demand, rainy seasons, lakes, rivers, vegetation. The index is a relative supply of rain, not millimetres.
 <!-- limits:end -->
 
 ## Documentation

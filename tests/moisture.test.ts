@@ -13,10 +13,12 @@ import {
 import { cellIndex, makeGrid, rowLat } from '../src/map';
 
 const W = 360, H = 180, NB = 90, R = 6371;
-const WIND = { hadleyDeg: 30, ferrelDeg: 60 };
-// the ITCZ swings 8° around the equator over the 12 periods
-const BELTS: HumidityBelts = { ...WIND, dryBelt: [22, 37], itczDeg: Array.from({ length: 12 }, (_, m) => 8 * Math.sin((2 * Math.PI * m) / 12)), rainHalfWidthDeg: 10 };
-const NO_MIX = { ...MOISTURE_DEFAULTS, beltBlendDeg: 0, mixDeg: 0 };
+const WIND = { hadleyDeg: 30, ferrelDeg: 60, landItczDeg: [0] }; // one season, the winds meet at the equator
+// the ITCZ swings 8° around the equator over the 12 periods, that of the land 14°
+const BELTS: HumidityBelts = { ...WIND, dryBelt: [22, 37], itczDeg: Array.from({ length: 12 }, (_, m) => 8 * Math.sin((2 * Math.PI * m) / 12)), landItczDeg: Array.from({ length: 12 }, (_, m) => 14 * Math.sin((2 * Math.PI * m) / 12)), rainHalfWidthDeg: 10 };
+const NO_MIX = { ...MOISTURE_DEFAULTS, beltBlendDeg: 0, mixDeg: 0, slope: 0 }; // purely zonal, belts with sharp edges
+/** The march of the first season. */
+const F = (...a: Parameters<typeof moistureMarch>): Float32Array => moistureMarch(...a).f[0];
 const grid = makeGrid(W, H);
 const J45 = 44; // 45.5° N: westerlies, the air moves east
 const J10 = 79; // 10.5° N: trades, the air moves west
@@ -33,7 +35,7 @@ const FLAT = mapOf((_lat, lon) => (lon > -60 && lon < 90 ? 1 : -3000));
 const WEST = 120, EAST = 269;
 
 describe('march along the wind', () => {
-  const f = moistureMarch(FLAT, R, WIND, NO_MIX);
+  const f = F(FLAT, R, WIND, NO_MIX);
 
   test('air that has crossed a long sea arrives saturated', () => {
     expect(f[cellIndex(grid, WEST - 1, J45)]).toBeGreaterThan(0.99);
@@ -48,8 +50,8 @@ describe('march along the wind', () => {
     }
   });
 
-  test('the index falls monotonically inland on flat land, in the westerlies and in the trades', () => {
-    for (const mix of [NO_MIX, MOISTURE_DEFAULTS]) {
+  test('zonal winds: the index falls monotonically inland on flat land, in the westerlies and in the trades', () => {
+    for (const mix of [NO_MIX, { ...MOISTURE_DEFAULTS, slope: 0 }]) {
       const m = prepareMoisture(FLAT, moistureMarch(FLAT, R, WIND, mix), BELTS, mix);
       for (let i = WEST + 1; i <= EAST; i++) expect(moistureIndex(m, cellIndex(grid, i, J45))).toBeLessThanOrEqual(moistureIndex(m, cellIndex(grid, i - 1, J45)));
       expect(moistureIndex(m, cellIndex(grid, EAST, J45))).toBeLessThan(0.2 * moistureIndex(m, cellIndex(grid, WEST, J45)));
@@ -59,8 +61,8 @@ describe('march along the wind', () => {
   });
 
   test('a row without sea has no moisture, a row without land is saturated', () => {
-    const land = moistureMarch(mapOf(() => 100), R, WIND);
-    const sea = moistureMarch(mapOf(() => -100), R, WIND);
+    const land = F(mapOf(() => 100), R, WIND);
+    const sea = F(mapOf(() => -100), R, WIND);
     for (const k of [0, 5000, 40000, W * H - 1]) {
       expect(land[k]).toBe(0);
       expect(sea[k]).toBeCloseTo(1, 5);
@@ -70,8 +72,8 @@ describe('march along the wind', () => {
   test('a closed row meets its own start: turning the map by 97 columns turns the result with it', () => {
     // one small sea per row, so that the air's state after a lap matters everywhere
     const rule = (lat: number, lon: number): number => (Math.abs(lon - 20) < 4 ? -500 : 300 + 250 * Math.sin(lon / 9) * Math.cos(lat / 11));
-    const a = moistureMarch(mapOf(rule), R, WIND);
-    const b = moistureMarch(mapOf((lat, lon) => rule(lat, ((lon + 97 + 180 + 360) % 360) - 180)), R, WIND);
+    const a = F(mapOf(rule), R, WIND);
+    const b = F(mapOf((lat, lon) => rule(lat, ((lon + 97 + 180 + 360) % 360) - 180)), R, WIND);
     let worst = 0;
     for (let j = 0; j < H; j += 7) for (let i = 0; i < W; i++) worst = Math.max(worst, Math.abs(a[j * W + ((i + 97) % W)] - b[j * W + i]));
     expect(worst).toBeLessThan(2e-3);
@@ -85,8 +87,8 @@ describe('march along the wind', () => {
       for (let j = 0; j < H2; j++) for (let i = 0; i < W2; i++) elevation[j * W2 + i] = (i + shift) % W2 < 72 ? -500 : 200;
       return { width: W2, height: H2, elevation, seaLevelM: 0 };
     };
-    const a = moistureMarch(make(0), R, WIND, NO_MIX);
-    const b = moistureMarch(make(251), R, WIND, NO_MIX);
+    const a = F(make(0), R, WIND, NO_MIX);
+    const b = F(make(251), R, WIND, NO_MIX);
     let worst = 0;
     for (const j of [0, 1, 2, 5, 40, H2 - 3, H2 - 1]) for (let i = 0; i < W2; i++) worst = Math.max(worst, Math.abs(a[j * W2 + ((i + 251) % W2)] - b[j * W2 + i]));
     expect(worst).toBeLessThan(1e-4);
@@ -95,11 +97,81 @@ describe('march along the wind', () => {
   });
 
   test('the same input gives the same field; bad input throws', () => {
-    expect(Array.from(moistureMarch(FLAT, R, WIND).subarray(20000, 20400))).toEqual(Array.from(moistureMarch(FLAT, R, WIND).subarray(20000, 20400)));
+    expect(Array.from(F(FLAT, R, WIND).subarray(20000, 20400))).toEqual(Array.from(F(FLAT, R, WIND).subarray(20000, 20400)));
     expect(() => moistureMarch(FLAT, 0, WIND)).toThrow(RangeError);
     expect(() => moistureMarch({ ...FLAT, elevation: new Int16Array(5) }, R, WIND)).toThrow(RangeError);
     expect(() => moistureMarch(FLAT, R, WIND, { ...MOISTURE_DEFAULTS, landKm: 0 })).toThrow(RangeError);
     expect(() => moistureMarch(FLAT, R, WIND, { ...MOISTURE_DEFAULTS, vapourScaleM: 0 })).toThrow(RangeError);
+  });
+});
+
+describe('winds across the latitude (M26)', () => {
+  const SLANT = { ...NO_MIX, slope: 0.5 };
+  const row = (v: ArrayLike<number>, j: number): number[] => Array.from({ length: EAST - WEST + 1 }, (_, i) => v[cellIndex(grid, WEST + i, j)]);
+
+  test('slanted wind: the path to a coast of constant longitude is longer by sqrt(1 + slope²), in the trades', () => {
+    // the trades start at 30° N; at 10.5° N they have come from the east coast along a slanted path
+    const f = F(FLAT, R, WIND, SLANT);
+    for (const cells of [5, 10, 20]) {
+      const x = km(J10, cells + 0.5) * Math.hypot(1, 0.5);
+      const want = (1 / (1 + x / MOISTURE_DEFAULTS.landKm)) ** 2;
+      expect(Math.abs(f[cellIndex(grid, EAST - cells, J10)] - want)).toBeLessThan(0.015); // zonal wind would be off by 0.035 or more
+    }
+  });
+
+  test('the index falls monotonically from both coasts to one driest place in the interior', () => {
+    for (const belts of [{ ...BELTS, landItczDeg: new Array(12).fill(0) }, BELTS]) {
+      const m = prepareMoisture(FLAT, moistureMarch(FLAT, R, belts), belts);
+      for (const j of [J45, 54, 64]) {
+        const v = row(moistureField(m), j);
+        const lo = v.indexOf(Math.min(...v));
+        expect(lo).toBeGreaterThan(5);
+        expect(lo).toBeLessThan(v.length - 6);
+        for (let i = 1; i < v.length; i++) expect(i <= lo ? v[i] - v[i - 1] : v[i - 1] - v[i]).toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  test('the east side of a continent in the subtropics is moist, the west side dry (25.5° N)', () => {
+    const v = row(moistureField(prepareMoisture(FLAT, moistureMarch(FLAT, R, BELTS), BELTS)), 64);
+    expect(v[v.length - 5]).toBeGreaterThan(STEPPE_INDEX);
+    expect(v[4]).toBeLessThan(STEPPE_INDEX);
+    // with zonal winds in one season and no lift of the dry belt this coast could not pass the dry floor of 0.3
+    expect(v[v.length - 5]).toBeGreaterThan(MOISTURE_DEFAULTS.dryFloor);
+  });
+
+  test('monsoon: with the land ITCZ at 14° N the wind at 5.5° N comes from the west, with it at 14° S from the east', () => {
+    const m = moistureMarch(FLAT, R, BELTS, SLANT);
+    expect(m.itczDeg[0]).toBeCloseTo(-14, 9);
+    expect(m.itczDeg[1]).toBeCloseTo(14, 9);
+    const j = 84;
+    const at = (s: 0 | 1, i: number): number => m.f[s][cellIndex(grid, i, j)];
+    // the west coast is the windward one in the northern season only
+    expect(at(1, WEST + 3)).toBeGreaterThan(5 * at(0, WEST + 3));
+    expect(at(1, WEST + 3)).toBeGreaterThan(2 * at(1, EAST - 40));
+    expect(at(0, EAST - 3)).toBeGreaterThan(0.8);
+    expect(at(0, EAST - 3)).toBeGreaterThan(2 * at(0, WEST + 40));
+  });
+
+  test('mirroring the map and the seasons at the equator mirrors the result', () => {
+    const rule = (lat: number, lon: number): number => Math.round(900 * Math.sin(lon / 11 + lat / 9) + 500 * Math.cos(lon / 4 - lat / 6));
+    const south = moistureMarch(mapOf((lat, lon) => rule(-lat, lon)), R, { ...WIND, landItczDeg: [-12, 5] });
+    const north = moistureMarch(mapOf(rule), R, { ...WIND, landItczDeg: [-5, 12] });
+    let worst = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i += 3) worst = Math.max(worst, Math.abs(north.f[1][j * W + i] - south.f[0][(H - 1 - j) * W + i]));
+    expect(worst).toBeLessThan(1e-5);
+  });
+
+  test('the winds of all belts share every row fully, for any belts a run can have: air over a world of sea is saturated', () => {
+    const sea = mapOf(() => -100);
+    for (const [hadleyDeg, ferrelDeg, itcz] of [[30, 60, 14], [12, 30, 30], [60, 85, 45], [10, 20, -45], [8, 18, 20], [60, 70, 0], [30, 60, 85], [30, 60, -80], [60, 85, 80]]) {
+      for (const beltBlendDeg of [0, 5]) {
+        const v = F(sea, R, { hadleyDeg, ferrelDeg, landItczDeg: [itcz] }, { ...MOISTURE_DEFAULTS, mixDeg: 0, beltBlendDeg });
+        let off = 0;
+        for (const x of v) off = Math.max(off, Math.abs(x - 1));
+        expect(off).toBeLessThan(1e-4);
+      }
+    }
   });
 });
 
@@ -121,25 +193,25 @@ describe('a ridge across the westerlies', () => {
 
   test('uplift: the windward slope is wetter than the lowland before it', () => {
     // far inland the air is no longer saturated: it only comes closer to saturation as it rises
-    const f = moistureMarch(src, R, WIND, NO_MIX);
+    const f = F(src, R, WIND, NO_MIX);
     expect(f[cellIndex(grid, WINDWARD, J45)]).toBeGreaterThan(f[cellIndex(grid, FOOT_W, J45)] + 0.05);
     // the same ridge 350 km behind the windward coast: saturated air is forced to rain, the index reaches 1
     const coastal = mapOf((_lat, lon) => (lon > -10 && lon < 90 ? 100 + 2400 * ridge(lon) : -3000));
-    const g = moistureMarch(coastal, R, WIND, NO_MIX);
+    const g = F(coastal, R, WIND, NO_MIX);
     expect(g[cellIndex(grid, WINDWARD, J45)]).toBe(1);
     expect(g[cellIndex(grid, FOOT_W, J45)]).toBeLessThan(0.95);
     expect(g[cellIndex(grid, LEE, J45)]).toBeLessThan(0.1);
   });
 
-  test('lee drying: behind the crest the air holds exp(-2500 m / scale height) and is unsaturated in the lowland', () => {
-    const f = moistureMarch(src, R, WIND, NO_MIX);
+  test('lee drying: behind the crest the air holds exp(-crest height / scale height) and is unsaturated in the lowland', () => {
+    const f = F(src, R, WIND, NO_MIX);
     const c = (h: number): number => Math.exp(-h / MOISTURE_DEFAULTS.vapourScaleM);
-    // F = q² / c(100 m) with q = c(2500 m), less the little that rains out on the way down
-    const want = c(2500) ** 2 / c(100);
+    // F = q² / c(100 m) with q = c(2281 m), the highest cell (the crest lies between two), less the little that rains out on the way down
+    const want = c(2281) ** 2 / c(100);
     expect(f[cellIndex(grid, LEE, J45)]).toBeLessThanOrEqual(want);
     expect(f[cellIndex(grid, LEE, J45)]).toBeGreaterThan(0.8 * want);
     // without a sea the air stays dry: far behind the ridge it is drier than on the same land without the ridge
-    const flat = moistureMarch(mapOf((_lat, lon) => (lon > -60 && lon < 90 ? 100 : -3000)), R, WIND, NO_MIX);
+    const flat = F(mapOf((_lat, lon) => (lon > -60 && lon < 90 ? 100 : -3000)), R, WIND, NO_MIX);
     expect(f[cellIndex(grid, FAR_LEE, J45)]).toBeLessThan(0.75 * flat[cellIndex(grid, FAR_LEE, J45)]);
   });
 
@@ -150,7 +222,7 @@ describe('a ridge across the westerlies', () => {
 
   test('a high plateau behind its rim is dry: the air holds what the rim let through', () => {
     const plateau = mapOf((_lat, lon) => (lon > -60 && lon < 90 ? (lon > 0 ? 4000 : 100) : -3000));
-    const f = moistureMarch(plateau, R, WIND, NO_MIX);
+    const f = F(plateau, R, WIND, NO_MIX);
     const c = Math.exp(-4000 / MOISTURE_DEFAULTS.vapourScaleM);
     // on the plateau q = c / (1 + x / landKm) and the saturation is q / c, so F = c / (1 + x / landKm)², x from the rim (column 180)
     const want = c / (1 + km(J45, 20.5) / MOISTURE_DEFAULTS.landKm) ** 2;
@@ -180,7 +252,7 @@ describe('humidity belts and the index', () => {
 
   test('without any moisture from the wind the rain belt still gives its convergent share, the dry belt nothing', () => {
     const land = mapOf(() => 100);
-    const m = prepareMoisture(land, moistureMarch(land, R, WIND), { ...BELTS, itczDeg: new Array(12).fill(0.5) });
+    const m = prepareMoisture(land, moistureMarch(land, R, WIND), { ...BELTS, itczDeg: new Array(12).fill(0.5), landItczDeg: new Array(12).fill(0.5) });
     expect(moistureIndex(m, cellIndex(grid, 10, 89))).toBeCloseTo(MOISTURE_DEFAULTS.convergentShare, 6); // 0.5° N
     expect(moistureIndex(m, cellIndex(grid, 10, 60))).toBeLessThan(0.01); // 29.5° N
     expect(moistureIndex(m, cellIndex(grid, 10, J45))).toBeLessThan(1e-5);
@@ -225,9 +297,9 @@ describe('humidity belts and the index', () => {
 
   test('inputs that do not fit together throw', () => {
     const f = moistureMarch(FLAT, R, WIND);
-    expect(() => prepareMoisture(FLAT, new Float32Array(3), BELTS)).toThrow(RangeError);
+    expect(() => prepareMoisture(FLAT, moistureMarch({ width: 8, height: 4, elevation: new Int16Array(32), seaLevelM: 0 }, R, WIND), BELTS)).toThrow(RangeError);
     expect(() => prepareMoisture(FLAT, f, { ...BELTS, itczDeg: [] })).toThrow(RangeError);
-    expect(() => prepareMoisture(FLAT, f, { ...BELTS, itczDeg: [NaN] })).toThrow(RangeError);
+    expect(() => prepareMoisture(FLAT, f, { ...BELTS, itczDeg: [NaN], landItczDeg: [0] })).toThrow(RangeError);
     expect(() => prepareMoisture(FLAT, f, { ...BELTS, rainHalfWidthDeg: 0 })).toThrow(RangeError);
     expect(() => prepareMoisture(FLAT, f, BELTS, { ...MOISTURE_DEFAULTS, dryFloor: 1.5 })).toThrow(RangeError);
     const m = prepareMoisture(FLAT, f, BELTS);
@@ -277,16 +349,16 @@ describe('zones with steppe and desert', () => {
       expect(ZONE_ORDER[thermal[k] - 1] === 'eis' || ZONE_ORDER[thermal[k] - 1] === 'tundra').toBe(false);
     }
     for (const z of [0, steppe, desert, ZONE_ORDER.indexOf('eis') + 1, ZONE_ORDER.indexOf('tropisch') + 1]) expect(seen.has(z)).toBe(true);
-    // the windward west coast at 45° N is wet, the far interior of the same row dry, the east coast in the dry belt at 25° N steppe or wetter than its west
+    // the windward west coast at 45° N is wet, the far interior of the same row desert
     expect(zones[cellIndex(grid, WEST, J45)]).toBe(thermal[cellIndex(grid, WEST, J45)]);
-    expect(zones[cellIndex(grid, EAST, J45)]).toBe(desert);
+    expect(zones[cellIndex(grid, (WEST + EAST) >> 1, J45)]).toBe(desert);
     expect(zones[cellIndex(grid, WEST + 2, 64)]).toBe(desert); // 25.5° N, 150° of land upwind
   });
 
   test('fields of different maps are refused', () => {
     const d = prepareDownscale(FLAT, continentality(FLAT, R, WIND), tables());
     const small: MapSource = { width: 8, height: 4, elevation: new Int16Array(32), seaLevelM: 0 };
-    expect(() => climateZoneField(d, prepareMoisture(small, new Float32Array(32), BELTS))).toThrow(RangeError);
+    expect(() => climateZoneField(d, prepareMoisture(small, moistureMarch(small, R, WIND), BELTS))).toThrow(RangeError);
   });
 });
 

@@ -45,7 +45,7 @@ commands (default summary):
                           London minus Irkutsk, timings. Needs --world. --write puts the table into CALIBRATION.md
                           and config/stations-result.json (default lengths only); --fetch tries other
                           continentality lengths
-  moisture [--write] [--shot] [--opt landKm=N,seaKm=N,vapourScaleM=N,upliftKm=N,dryFloor=X,convergentShare=X,...]
+  moisture [--write] [--shot] [--opt landKm=N,seaKm=N,vapourScaleM=N,upliftKm=N,dryFloor=X,slope=X,...]
                           moisture index and climate zones (src/climate2d/moisture.ts, experimental) of the
                           --world map over the Earth regions of config/moisture-regions.json: mean index and
                           march, share of desert and steppe, whether the region is dry or wet as on Earth.

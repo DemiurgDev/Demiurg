@@ -98,29 +98,26 @@ Approvals and product questions that block milestones are in
   about 7 MB in `node_modules`. (M13)
 - The mtime poll stats the world file every 2 s while a globe leaf is open. (M13)
 
-### Moisture layers (M18): [M26](milestones/M26.md) before 0.1.0 is published
-- **Decided 2026-12-28:** a milestone on winds that are not purely zonal (M26) comes before 0.1.0. The moisture
-  layers meet the six Earth checks of the M18 brief but are wrong on a continental scale (eastern United States
-  and south-east China are desert; steppe and desert cover 44 % of the land, Earth 30 %). They are two separate
-  layers marked "(exp.)" next to the untouched thermal zone layer. If M26 does not meet its checks, the owner
-  decides again between keeping them as "(exp.)" and hiding them behind a setting. (M18)
-- The misses share one cause, the purely zonal wind. Two candidates, neither tried in code: trade winds and
-  westerlies with a meridional component (north-east trades, south-westerlies; a 2D upwind march instead of
-  rows), and a seasonal monsoon wind from the model's land-column ITCZ (`monsoonMonthly`). Wider mixing across
-  latitude does not help: with ±10° instead of ±3° the eastern United States stay dry (index 0.14) and the
-  Great Basin is no longer dry (28 % steppe; `npm run -s sim -- moisture --world tests/fixtures/earth.world --opt mixDeg=10`). (M18)
-- A windward coast inside the dry belt reaches at most the belt factor 0.3 and sits at the steppe limit of 0.25
-  (Queensland coast: index 0.23, steppe). Forced rain is damped by the belt like any other rain. (M18)
-- The moisture layers are annual means. `moistureField(m, period)` gives the index per model month (tested, the
-  rain belt follows the ITCZ), but no layer shows it and the zone rule has no seasonal class. (M18)
+### Moisture layers (M18, M26)
+- **Decided 2026-12-28:** the layers stay visible in 0.1.0, marked "(exp.)". M26 did not meet its brief in full: the dry
+  share (31.7 %) and the east coasts of Australia do; the eastern United States (43 % steppe) and south-east China
+  (64 % steppe) are no longer desert but not `wet`. (M26)
+- The remaining misses share a cause: air gets no moisture back over land behind a range, and winter lows are missing.
+  Not tried in code: evaporation over land as a recharge towards a level below 1. (M26)
+- The result depends on the grid (dry share 31.7 % at 1440×720, 29.4 % at 2880×1440; steppe in the south-east China
+  box 64 % and 31 %): real slopes per cell and the first-order upwind scheme. (M26)
+- The wind slope (0.5) decides India's west coast: wet at 0.15 to 0.25, but then Kazakhstan is missed and south-east
+  China drier (at 0.1 and below Arabia is no longer dry either). A slope per wind (trades, westerlies) from a source would settle it. (M26)
+- Central Australia's mean index is 0.201, over the bound of 0.2 of the M18 test; it stands there as `test.fails`. (M26)
+- The moisture layers are annual means. `moistureField(m, period)` gives the index per model month (tested), but no
+  layer shows it and the zone rule has no seasonal class. (M18)
 - The climate cache of the world file does not hold what the moisture needs beyond the wind belts (ITCZ per
-  month, dry belt, rain-belt half-width), so the plugin cannot rebuild the moisture layers from the cache.
+  month for sea and land, dry belt, rain-belt half-width), so the plugin cannot rebuild the moisture layers from the cache.
   Adding them changes the cache entry: a format decision. (M18)
-- The march runs on the main thread with the other fields (Earth: about 25 ms at 1440×720, about 70 ms at
-  2880×1440; reused while map and wind belts stay the same). A map with very little sea is about ten times
-  slower, because every row then needs the bisection: about 700 ms at 2880×1440 and 200 ms at 1440×720 with one
-  sea cell per row, 380 ms and 95 ms with 99 % random land (measured by the verifier 2026-12-27, before the
-  rain-out step became exact; not measured again). Move the fields to the worker if it shows. (M18)
+- The march runs on the main thread with the other fields (Earth: about 72 ms at 1440×720, about 233 ms at
+  2880×1440, before M26 27 and 87 ms; reused while map, wind belts and the reach of the land ITCZ stay the same). It keeps
+  four fields (66 MB at 2880×1440, before M26 one). Maps with very little sea are no longer much slower (336 ms at 2880×1440
+  with one sea cell per row). Move the fields to the worker if it shows. (M18, M26)
 - `sim -- moisture --write` and `sim -- stations --write` write the published tables for whatever `--world` is
   given; only the tests, which compare with the Earth fixture, catch a wrong one. (M18)
 - Sea ice does not stop the recharge of the air in the moisture march (stated in the panel "Nicht erfasst"). (M18)

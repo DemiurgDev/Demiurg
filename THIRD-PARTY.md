@@ -105,7 +105,10 @@ Climate Change Canada (as cited by Wikipedia). Only January and July mean temper
 
 The dry or wet class of the regions in `config/moisture-regions.json` was read off the world map of Peel,
 M. C., Finlayson, B. L. and McMahon, T. A. (2007): *Updated world map of the Köppen-Geiger climate
-classification.* Hydrology and Earth System Sciences 11, 1633–1644. No map data is included.
+classification.* Hydrology and Earth System Sciences 11, 1633–1644. No map data is included. The share of
+land rain that stems from evaporation on land (40 %) is from van der Ent, R. J., Savenije, H. H. G., Schaefli, B.
+and Steele-Dunne, S. C. (2010): *Origin and fate of atmospheric moisture over continents.* Water Resources
+Research 46, https://doi.org/10.1029/2010WR009127.
 
 ## Methods
 

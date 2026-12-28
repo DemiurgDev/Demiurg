@@ -10,7 +10,7 @@ import moistureResult from '../../config/moisture-result.json';
 import stationResult from '../../config/stations-result.json';
 import {
   DRY_FULL_C, DRY_ZERO_C, LAPSE_K_PER_KM, MOISTURE_DEFAULTS, MOISTURE_OCEAN_RANGE, MOIST_ZONE_ORDER, SEA_ICE_MIN_M, STEPPE_INDEX, ZONE_ORDER,
-  cellTemperature, climateZoneField, composeClasses, composeScalar, moistureField, moistureIndex, oceanShare, oceanShareOk, seaIceField,
+  cellTemperature, climateZoneField, composeClasses, composeScalar, meanMarch, moistureField, moistureIndex, oceanShare, oceanShareOk, seaIceField,
   temperatureField, zoneField, type Downscale, type MoistZone, type Rgb,
 } from '../climate2d';
 import { fmtNum } from '../i18n/format';
@@ -109,7 +109,7 @@ export function climateHover(f: Fields, layer: ClimateLayer, month: number, latD
   const land = h > 0;
   if (layer === 'moist' || layer === 'dryzone') {
     if (!land) return t('Meer');
-    const index = t('Feuchteindex {x} · Luftweg {f} · {h} m über dem Meer', { x: fmtNum(moistureIndex(f.moisture, k), 2), f: fmtNum(f.moisture.march[k], 2), h: fmtNum(h, 0) });
+    const index = t('Feuchteindex {x} · Luftweg {f} · {h} m über dem Meer', { x: fmtNum(moistureIndex(f.moisture, k), 2), f: fmtNum(meanMarch(f.moisture, k), 2), h: fmtNum(h, 0) });
     if (layer === 'moist') return index;
     const z = dryZonesOf(f)[k];
     return `${z > 0 ? zoneName(MOIST_ZONE_ORDER[z - 1]) : t('Meer')} · ${index}`;
@@ -138,7 +138,7 @@ export function climateNote(layer: ClimateLayer, f: Fields, stale: boolean, read
   const o = MOISTURE_DEFAULTS;
   if (layer === 'moist') {
     lines.push(
-      t('Feuchteindex je Landzelle, experimentell und nur Diagnose (er wirkt nicht auf das Klima zurück): Feuchtegürtel × Luftweg. Luftweg: Die Luft zieht mit den Windgürteln des Modells entlang der Breite. Über Meer füllt sie sich mit Wasserdampf (Länge {sea} km), über Land regnet sie aus ({land} km); wo das Gelände steigt, fällt, was sie über exp(−Höhe / {h} km) hinaus trägt, als Steigungsregen, und dahinter ist sie trocken (Lee). Feuchtegürtel: der Regengürtel um die ITCZ des Modells; außerhalb davon der Faktor {floor}, der über ±{blend}° um den polseitigen Rand des Trockengürtels auf 1 steigt. Im Regengürtel hängt die Hälfte des Regens nicht am Luftweg.', {
+      t('Feuchteindex je Landzelle, experimentell und nur Diagnose (er wirkt nicht auf das Klima zurück): Feuchtegürtel × Luftweg. Luftweg: Die Luft zieht mit Passat, Westwinden und polaren Ostwinden des Modells schräg zur Breite; die Gürtel wandern mit der Jahreszeit, und Passat, der den Äquator überquert, wird zum Monsun. Über Meer füllt sie sich mit Wasserdampf (Länge {sea} km), über Land regnet sie aus ({land} km); wo das Gelände steigt, fällt, was sie über exp(−Höhe / {h} km) hinaus trägt, als Steigungsregen, und dahinter ist sie trocken (Lee). Feuchtegürtel: der Regengürtel um die ITCZ von Meer und Land; außerhalb davon der Faktor {floor}, der über ±{blend}° um den polseitigen Rand des Trockengürtels auf 1 steigt, und ebenso dort, wo der Passat feucht vom Meer kommt. Im Regengürtel hängt die Hälfte des Regens nicht am Luftweg.', {
         sea: fmtNum(o.seaKm, 0), land: fmtNum(o.landKm, 0), h: fmtNum(o.vapourScaleM / 1000, 0), floor: fmtNum(o.dryFloor, 1), blend: fmtNum(o.beltBlendDeg, 0),
       }),
       t('Der Index ist ein relatives Regenangebot im Jahresmittel, keine Millimeter, und er kennt keine Temperatur.'),
@@ -195,14 +195,14 @@ export function climatePanel(layer: ClimateLayer, f: Fields): HTMLElement | null
   box.append(el('h3', undefined, t('Nicht erfasst')));
   const list = el('ul', 'note');
   for (const line of [
-    t('Monsune und alle Winde quer zur Breite oder nach Jahreszeit: Der Wind des Modells weht das ganze Jahr entlang der Breite. Auf der Erde kommen deshalb Indiens Westküste, der Osten der USA und Südostchina viel zu trocken heraus und das Horn von Afrika zu feucht.'),
-    t('Meeresströmungen: keine trockene Küste neben kaltem Wasser, kein Zusatzregen neben warmem. Die Atacama ist im Modell trocken, weil der Passat sie erst nach einem langen Weg über Land erreicht, nicht wegen des kalten Meeres davor.'),
+    t('Winde, die von der Länge abhängen: Hitzetiefs, Tiefdruckgebiete und ihre Zugbahnen, stehende Wellen. Der Monsun reicht nur bis zur ITCZ der Landsäule, und der Passat weht überall gleich schräg. Auf der Erde bleiben deshalb Indiens Westküste und das Hinterland im Osten der USA, in Südostchina und in Südostbrasilien zu trocken; das Horn von Afrika ist zu feucht.'),
+    t('Meeresströmungen: keine trockene Küste neben kaltem Wasser, kein Zusatzregen neben warmem. Die Atacama ist im Modell trocken, weil der Passat sie erst über den Kontinent und die Anden erreicht, nicht wegen des kalten Meeres davor.'),
     t('Verdunstung: Der Index ist in Hitze und Kälte derselbe. Nur die Trockenzonen rechnen mit der Jahresmitteltemperatur, und zwar mit den Fehlern der Temperatur-Ebene (Landsommer in 15 bis 35° Breite sind 3 bis 6 K zu kalt).'),
     t('Jahreszeiten des Regens: keine Savanne, kein Mittelmeerklima; Index und Zonen sind Jahresmittel.'),
     t('Winde, die ein Gebirge umströmen statt es zu überqueren; schmale Gebirge wirken abgeschwächt (Mittelung über ±{m}° Breite).', { m: fmtNum(MOISTURE_DEFAULTS.mixDeg, 0) }),
     t('Meereis: Auch über einem gefrorenen Meer füllt sich die Luft mit Wasserdampf auf.'),
     t('Seen, Flüsse, Grundwasser, Schnee und Bewuchs.'),
-    t('Insgesamt ist das Modell zu trocken: Auf der Erde bedecken Steppe und Wüste im Modell {x} % des Landes, in Wirklichkeit etwa {e} %.', { x: fmtNum(moistureResult.dryShare * 100, 0), e: fmtNum(moistureResult.earthDryShare * 100, 0) }),
+    t('Verdunstung hinter Gebirgen: Luft, die an einem Kamm ausgeregnet ist, füllt sich erst über dem nächsten Meer wieder auf.'),
   ]) list.append(el('li', undefined, line));
   box.append(list);
   return box;

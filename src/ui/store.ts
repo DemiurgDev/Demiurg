@@ -14,7 +14,7 @@ import { refineWorld } from '../map';
 import { createWorld, decodeWorld, worldInputHash, worldMapHash, type WorldDoc } from '../world';
 import {
   FETCH_DEFAULTS, bandTables, continentality, deriveSurface, encodeClimateCache, humidityBelts, moistureMarch, prepareDownscale, prepareMoisture,
-  type Downscale, type Moisture,
+  type Downscale, type March, type Moisture,
 } from '../climate2d';
 import { R_EARTH_KM } from '../model/constants';
 import type { SurfaceInput } from '../model/surface';
@@ -110,7 +110,7 @@ class Store {
   /** The cache entry encoded for the fields `of` (encoding takes some ms; a save may come often). */
   private cacheMemo: { of: Downscale; cache: Record<string, unknown> } | null = null;
   /** w of the last build and what it was built from: a run that changes neither the map nor the belts reuses it. */
-  private wMemo: { key: string; w: Float32Array; march: Float32Array } | null = null;
+  private wMemo: { key: string; w: Float32Array; march: March } | null = null;
   /** What each run that was started read: its input hash, its map hash (null: it did not read the map), the map's hash at its start. */
   private runs = new Map<number, { inputHash: string; mapHash: string | null; surface: SurfaceInput | undefined; mapAtStart: string }>();
   private hashTimer: number | undefined;
@@ -270,11 +270,13 @@ class Store {
       const w0 = this.world;
       const doc = { width: w0.width, height: w0.height, elevation: w0.elevation.slice(), seaLevelM: w0.seaLevelM };
       const belts = { hadleyDeg: result.hadleyDeg, ferrelDeg: result.ferrelDeg };
+      const humidity = humidityBelts(result, this.params.model.rainBeltHalfWidth);
       const radiusKm = this.params.planet.radiusRE * R_EARTH_KM;
-      const key = `${mapNow}|${belts.hadleyDeg}|${belts.ferrelDeg}|${radiusKm}`;
-      if (this.wMemo?.key !== key) this.wMemo = { key, w: continentality(doc, radiusKm, belts), march: moistureMarch(doc, radiusKm, belts) };
+      const reach = result.monsoonMonthly;
+      const key = `${mapNow}|${belts.hadleyDeg}|${belts.ferrelDeg}|${radiusKm}|${Math.min(...reach)}|${Math.max(...reach)}`;
+      if (this.wMemo?.key !== key) this.wMemo = { key, w: continentality(doc, radiusKm, belts), march: moistureMarch(doc, radiusKm, humidity) };
       const d = prepareDownscale(doc, this.wMemo.w, bandTables(result));
-      const moisture = prepareMoisture(doc, this.wMemo.march, humidityBelts(result, this.params.model.rainBeltHalfWidth));
+      const moisture = prepareMoisture(doc, this.wMemo.march, humidity);
       this.fields = { d, moisture, mapHash: mapNow, inputHash, belts, ms: performance.now() - t0 };
     } catch {
       this.fields = null; // e.g. a result with non-finite columns: the layers then say that there are no fields

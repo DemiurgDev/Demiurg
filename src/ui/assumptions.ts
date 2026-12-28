@@ -177,7 +177,7 @@ export function assumptions(): Assumption[] {
     {
       topic: t('Feuchte-Ebenen (experimentell)'),
       text: '',
-      limit: t('Nur zonale Winde, kein Monsun: Die Ostseiten der Kontinente bei 25–40° erscheinen als Wüste (Osten der USA, Südostchina), Steppe und Wüste bedecken {model} % des Landes statt {earth} %. Nicht erfasst: Meeresströmungen, Verdunstungsnachfrage, Regenzeiten, Seen, Flüsse, Bewuchs. Der Index ist ein relatives Regenangebot, keine Millimeter.', {
+      limit: t('Die Winde folgen nur aus Breite und Jahreszeit, nicht aus der Länge: Das Hinterland der feuchten Ostküsten bei 25–40° ist zu trocken (Osten der USA, Südostchina), der Monsun reicht nicht weit genug nach Norden. Steppe und Wüste bedecken auf der Erde {model} % des Landes (in Wirklichkeit {earth} %), aber nicht überall an der richtigen Stelle. Nicht erfasst: Tiefdruckgebiete, Meeresströmungen, Verdunstungsnachfrage, Regenzeiten, Seen, Flüsse, Bewuchs. Der Index ist ein relatives Regenangebot, keine Millimeter.', {
         model: fmtNum(moisture.dryShare * 100, 0),
         earth: fmtNum(moisture.earthDryShare * 100, 0),
       }),

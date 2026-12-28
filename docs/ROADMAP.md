@@ -43,7 +43,7 @@ milestone must know under "Notes" in that file.
 | [M23](milestones/M23.md) | Recalibration against the real Earth | L | M11 | done |
 | [M24](milestones/M24.md) | Fine grid: 2880×1440 as a choice | M | M12 | done |
 | [M25](milestones/M25.md) | Time axis in Earth days: the step count follows the year | S | M16 | done |
-| [M26](milestones/M26.md) | Winds for the moisture layers | L | M18, M23 | todo |
+| [M26](milestones/M26.md) | Winds for the moisture layers | L | M18, M23 | done |
 | [M27](milestones/M27.md) | File format: world seed and layer registry | M | M22 | todo |
 | [M28](milestones/M28.md) | Last changes before 0.1.0 | M | M22, M26, M27 | todo |
 
@@ -95,6 +95,7 @@ Open product questions (defaults apply until answered):
   0.25° by default, 2880×1440 as a choice per world since M24.)
 - May the precipitation layer ship as "experimental" if it fails its Earth checks? (M18 is done: the brief's six
   checks pass, but the layer is wrong on a continental scale and ships as two separate layers marked "(exp.)";
-  decided on 2026-12-28: M26 improves the winds before 0.1.0, see `docs/OPEN.md`, "Moisture layers (M18)".)
+  decided on 2026-12-28: M26 improves the winds before 0.1.0. M26 is done and did not meet its brief in full;
+  decided the same day: the layers stay visible as "(exp.)", see `docs/OPEN.md`, "Moisture layers (M18, M26)".)
 - Is an unsigned Windows installer acceptable for 0.1, with macOS and Linux later?
 - Decided on 2026-12-27: the Azgaar export stays, and the checkpoints stay with neutral example criteria.

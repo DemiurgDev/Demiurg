@@ -15,7 +15,7 @@
 // index and the temperature layer do not capture; the temperature layer's errors move the limit below 5 °C only.
 import type { Zone } from '../model/analysis';
 import { ZONE_ORDER, temperatureField, zoneField, type Downscale } from './downscale';
-import type { Moisture } from './moisture';
+import { moistureIndex, type Moisture } from './moisture';
 
 /** Zone rule: steppe below STEPPE_INDEX, desert below half of it; the limit falls to zero between DRY_FULL_C and DRY_ZERO_C. */
 export const STEPPE_INDEX = 0.25;
@@ -37,7 +37,7 @@ export function steppeLimit(annualC: number): number {
  * RangeError when `d` and `m` are fields of different maps.
  */
 export function climateZoneField(d: Downscale, m: Moisture, out = new Uint8Array(d.w.length)): Uint8Array {
-  if (m.march.length !== d.w.length || m.grid.width !== d.grid.width) throw new RangeError('climateZoneField: fields of different maps');
+  if (m.src.elevation.length !== d.w.length || m.grid.width !== d.grid.width) throw new RangeError('climateZoneField: fields of different maps');
   zoneField(d, out);
   const n = out.length;
   const P = d.tables.periods;
@@ -50,11 +50,9 @@ export function climateZoneField(d: Downscale, m: Moisture, out = new Uint8Array
   const dryFrom = ZONE_ORDER.indexOf('kaltkontinental') + 1;
   const steppe = MOIST_ZONE_ORDER.indexOf('steppe') + 1;
   const desert = MOIST_ZONE_ORDER.indexOf('wueste') + 1;
-  const W = d.grid.width;
   for (let k = 0; k < n; k++) {
     if (out[k] < dryFrom) continue;
-    const j = Math.floor(k / W);
-    const index = m.fixedMean[j] + m.factorMean[j] * m.march[k];
+    const index = moistureIndex(m, k);
     const limit = steppeLimit(annual[k]);
     if (index < limit / 2) out[k] = desert;
     else if (index < limit) out[k] = steppe;

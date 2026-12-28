@@ -151,11 +151,14 @@ worlds users paint.
   Their error against 17 Earth stations is published in `CALIBRATION.md` and in the assumptions
   view: RMSE 7.8 K in January and 4.8 K in July over all 17 (9.5 and 6.5 K before the M23
   recalibration); over the 14 stations below 600 m 7.33 and 2.65 K, where M23 aimed at 6 K.
-- **Moisture (diagnostic only, experimental, `src/climate2d/moisture.ts`, M18):** index per land
-  cell = humidity belt × march. The march carries moisture along the same zonal wind belts as
-  the continentality sweep: recharge over sea (1000 km), rain-out over land (3000 km, rain ∝
+- **Moisture (diagnostic only, experimental, `src/climate2d/march.ts` and `moisture.ts`, M18, M26):** index per land
+  cell = humidity belt × march. The march carries moisture along the model's trades,
+  westerlies and polar easterlies, which blow at an angle to the latitude (0.5 km across per km along it). It is
+  computed for two seasons, with the convergence line at the southernmost and northernmost ITCZ of the land column;
+  the Hadley edges shift with it, and trades that cross the equator turn into a westerly monsoon. The
+  westerlies start with the moisture of the trades at the high. Recharge over sea (1000 km), rain-out over land (5000 km, rain ∝
   moisture × saturation), a capacity exp(−height / 2 km) that forces rain out where the ground
-  rises and leaves the lee unsaturated. The belt is the rain belt around the model's ITCZ and,
+  rises and leaves the lee unsaturated. The belt is the rain belt around the model's ITCZ (sea and land column) and,
   outside it, a factor 0.3 that rises to 1 across ±5° around the dry belt's poleward edge; half of the rain-belt rain
   does not depend on the march. A zone layer turns dry cells of the three warm thermal zones
   into steppe (index below 0.25) or desert (below half), with a limit that falls to zero
@@ -289,10 +292,11 @@ These limits must stay visible in the UI next to the layers they affect.
   cold-air pools, no inversions: Yakutsk in January is 10 K too warm); sea ice freezes a
   whole latitude band at once. A model month is a twelfth of the year counted from the
   northern spring equinox, not a calendar month.
-- The moisture index and the dry zones (`src/climate2d/moisture.ts`, M18, experimental) follow
-  purely zonal winds: no monsoon and no wind across the latitude, so on Earth the east sides
-  of the continents at 25–40° come out as desert (eastern United States, south-east China) and
-  steppe and desert cover 44 % of the land instead of 30 %; no ocean currents (a coast is not
+- The moisture index and the dry zones (`src/climate2d/moisture.ts`, M18, M26, experimental) follow
+  winds that depend on latitude and season only: no cyclones, heat lows or stationary waves, and a monsoon that
+  ends at the ITCZ of the land column. On Earth the dry share fits (32 % of the land, Earth 30 %), but the land
+  behind the humid east coasts at 25–40° is too dry (eastern United States, south-east China); air gets
+  no moisture back over land behind a range; no ocean currents (a coast is not
   drier beside cold water); no evaporation demand in the index (only the zone rule knows
   temperature); no seasons of rain (no savanna, no Mediterranean class); no lakes, rivers or
   land cover. The index is a relative supply of rain, not millimetres. Outside 30–95 % sea

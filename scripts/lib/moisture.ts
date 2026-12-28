@@ -1,5 +1,5 @@
-// Moisture index against Earth regions (M18): one model run through a world's map, the fields of
-// src/climate2d/moisture.ts, and their means over the boxes of config/moisture-regions.json.
+// Moisture index against Earth regions (M18, M26): one model run through a world's map, the fields of
+// src/climate2d/march.ts and moisture.ts, and their means over the boxes of config/moisture-regions.json.
 // Contract: moistureReport computes and changes nothing; writeReport rewrites the block between the MOISTURE
 // markers in CALIBRATION.md and config/moisture-result.json (what the assumptions view and the layer notes show).
 // Both are generated: change them only through `npm run -s sim -- moisture --world tests/fixtures/earth.world
@@ -8,8 +8,8 @@
 // `mixed` in between; `ok` says whether that is the region's `expect`.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import {
-  MOISTURE_DEFAULTS, MOIST_ZONE_ORDER, bandTables, climateZoneField, composeClasses, composeScalar, continentality, deriveSurface, humidityBelts,
-  moistureField, moistureMarch, oceanShare, prepareDownscale, prepareMoisture, type Downscale, type Moisture, type MoistureOptions,
+  MOISTURE_DEFAULTS, MOIST_ZONE_ORDER, bandTables, climateZoneField, composeClasses, composeScalar, continentality, deriveSurface, humidityBelts, meanMarch,
+  moistureField, moistureIndex, moistureMarch, oceanShare, prepareDownscale, prepareMoisture, type Downscale, type Moisture, type MoistureOptions,
 } from '../../src/climate2d';
 import { colLon, rowCellArea, rowLat, type RgbaPixels } from '../../src/map';
 import type { ClimateResult } from '../../src/model/analysis';
@@ -54,6 +54,8 @@ export interface MoistureReport {
   /** Steppe and desert as a share of all land (Earth: EARTH_DRY_SHARE). */
   dryShare: number;
   ms: { march: number; fields: number };
+  /** One line: the belts of the run that drive the fields. */
+  belts: string;
 }
 
 export const REGIONS_FILE = 'config/moisture-regions.json';
@@ -79,13 +81,18 @@ export function buildMoisture(doc: WorldDoc, r: ClimateResult, p: Params, o: Moi
   const radiusKm = p.planet.radiusRE * R_EARTH_KM;
   const d = prepareDownscale(doc, continentality(doc, radiusKm, r), bandTables(r));
   let t = performance.now();
-  const march = moistureMarch(doc, radiusKm, r, o);
+  const march = moistureMarch(doc, radiusKm, humidityBelts(r, p.model.rainBeltHalfWidth), o);
   const msMarch = performance.now() - t;
   t = performance.now();
   const m = prepareMoisture(doc, march, humidityBelts(r, p.model.rainBeltHalfWidth), o);
   const zones = climateZoneField(d, m);
   return { d, m, zones, ms: { march: msMarch, fields: performance.now() - t } };
 }
+
+const beltLine = (r: ClimateResult): string => {
+  const list = (v: ArrayLike<number>): string => Array.from(v, (x) => x.toFixed(0)).join(' ');
+  return `belts: Hadley ${r.hadleyDeg.toFixed(1)}°, Ferrel ${r.ferrelDeg.toFixed(1)}°, dry ${r.dryBelt.map((x) => x.toFixed(0)).join('-')}°; ITCZ per month, sea ${list(r.itczMonthly)}, land ${list(r.monsoonMonthly)}`;
+};
 
 const r3 = (x: number): number => Math.round(x * 1000) / 1000;
 
@@ -110,8 +117,8 @@ export function moistureReport(doc: WorldDoc, p: Params, label: string, o: Moist
         if (!zones[k]) continue;
         cells++;
         area += a;
-        sumI += a * (m.fixedMean[j] + m.factorMean[j] * m.march[k]);
-        sumF += a * m.march[k];
+        sumI += a * moistureIndex(m, k);
+        sumF += a * meanMarch(m, k);
         if (zones[k] === desert) aDesert += a;
         if (zones[k] === steppe) aSteppe += a;
       }
@@ -135,7 +142,7 @@ export function moistureReport(doc: WorldDoc, p: Params, label: string, o: Moist
     }
   }
   const dryShare = land > 0 ? (share[steppe - 1] + share[desert - 1]) / land : 0;
-  return { world: label, oceanShare: r3(oceanShare(doc)), options: { ...o }, rows, zoneShare: Array.from(share, (x) => r3(land ? x / land : 0)), dryShare: r3(dryShare), ms };
+  return { world: label, oceanShare: r3(oceanShare(doc)), options: { ...o }, rows, zoneShare: Array.from(share, (x) => r3(land ? x / land : 0)), dryShare: r3(dryShare), ms, belts: beltLine(run.r) };
 }
 
 export function reportText(rep: MoistureReport): string {
@@ -151,13 +158,14 @@ export function reportText(rep: MoistureReport): string {
   }
   out.push(`land by zone: ${MOIST_ZONE_ORDER.map((z, i) => `${z} ${(rep.zoneShare[i] * 100).toFixed(1)} %`).join(', ')}`);
   out.push(`steppe and desert: ${(rep.dryShare * 100).toFixed(1)} % of the land (Earth, Köppen B: ${(EARTH_DRY_SHARE * 100).toFixed(1)} %)`);
+  out.push(rep.belts);
   out.push(`march ${rep.ms.march.toFixed(0)} ms, index and zones ${rep.ms.fields.toFixed(0)} ms`);
   return out.join('\n');
 }
 
 /** What config/moisture-result.json holds: the report without timings (they differ from run to run). */
 export function resultJson(rep: MoistureReport): string {
-  const { ms: _ms, ...rest } = rep;
+  const { ms: _ms, belts: _belts, ...rest } = rep;
   return JSON.stringify({ generatedBy: 'npm run -s sim -- moisture --world tests/fixtures/earth.world --write', earthDryShare: EARTH_DRY_SHARE, ...rest }, null, 2) + '\n';
 }
 
@@ -169,7 +177,7 @@ export function docBlock(rep: MoistureReport): string {
   const met = rep.rows.filter((r) => r.ok).length;
   return [
     BEGIN,
-    `World \`${rep.world}\` (sea ${(rep.oceanShare * 100).toFixed(1)} % of the map). Sea ${o.seaKm} km, land ${o.landKm} km, vapour scale height ${o.vapourScaleM} m, uplift ${o.upliftKm} km, belt blend ±${o.beltBlendDeg}°, mix ±${o.mixDeg}°, dry-belt factor ${o.dryFloor}, convergent share ${o.convergentShare}.`,
+    `World \`${rep.world}\` (sea ${(rep.oceanShare * 100).toFixed(1)} % of the map). Sea ${o.seaKm} km, land ${o.landKm} km, vapour scale height ${o.vapourScaleM} m, uplift ${o.upliftKm} km, belt blend ±${o.beltBlendDeg}°, mix ±${o.mixDeg}°, wind slope ${o.slope}, dry-belt factor ${o.dryFloor}, convergent share ${o.convergentShare}.`,
     '',
     '| Region | Köppen | Earth | Index | March | Desert | Steppe | Model | | Why |',
     '|---|---|---|---|---|---|---|---|---|---|',

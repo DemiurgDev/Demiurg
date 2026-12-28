@@ -78,7 +78,7 @@ erfasst und wie weit es danebenliegt (dasselbe steht in der App unter „Annahme
 - **Schneeball-Schwelle:** 1D-Modelle kippen früher in einen Schneeball als volle Klimamodelle. Nahe der Schwelle kann eine kleine Änderung der Karte das Ergebnis umwerfen.
 - **Fehler der Eichung:** Die Landsäule ist im Sommer bei 10–40° N und 20–50° S 3 bis 6 K zu kalt (keine Wüsten, eine Albedo für Land und Meer). Von 32 Zielwerten über Land sind 15 verfehlt.
 - **Fehler an Wetterstationen:** Die Temperatur-Ebene weicht an 17 Wetterstationen im Mittel (RMSE) um 7,8 K im Januar und 4,8 K im Juli ab. Ohne Meeresströmungen ist Reykjavik im Januar 16 K zu kalt, ohne sibirische Inversion Jakutsk 11 K zu warm.
-- **Feuchte-Ebenen (experimentell):** Nur zonale Winde, kein Monsun: Die Ostseiten der Kontinente bei 25–40° erscheinen als Wüste (Osten der USA, Südostchina), Steppe und Wüste bedecken 44 % des Landes statt 30 %. Nicht erfasst: Meeresströmungen, Verdunstungsnachfrage, Regenzeiten, Seen, Flüsse, Bewuchs. Der Index ist ein relatives Regenangebot, keine Millimeter.
+- **Feuchte-Ebenen (experimentell):** Die Winde folgen nur aus Breite und Jahreszeit, nicht aus der Länge: Das Hinterland der feuchten Ostküsten bei 25–40° ist zu trocken (Osten der USA, Südostchina), der Monsun reicht nicht weit genug nach Norden. Steppe und Wüste bedecken auf der Erde 32 % des Landes (in Wirklichkeit 30 %), aber nicht überall an der richtigen Stelle. Nicht erfasst: Tiefdruckgebiete, Meeresströmungen, Verdunstungsnachfrage, Regenzeiten, Seen, Flüsse, Bewuchs. Der Index ist ein relatives Regenangebot, keine Millimeter.
 <!-- limits:end -->
 
 ## Dokumente
