@@ -4,8 +4,10 @@
 // (package.json, both manifests, versions.json, the packaged app, the tag when given); exactly the expected files,
 // each within a size range; no world but the example Earth, neither as a file in the packages nor embedded in a
 // bundle; no path of this machine in the built code; the licence notices in the HTML file and main.js; both
-// workflow files parse and run typecheck, test, build and smoke; SHA256SUMS.txt fits. Then the HTML file passes the
-// browser smoke test over file:// and the packaged app passes the desktop test (scripts/app-smoke.mjs --exe).
+// workflow files parse and run typecheck, test, build and smoke; SHA256SUMS.txt fits. The HTML file passes the
+// browser smoke test over file:// before the packages are built (it asserts frame times, which fail on a machine
+// busy with fresh packages), and the packaged app, which must hold that same page, passes the desktop test at the
+// end (scripts/app-smoke.mjs --exe).
 // Not captured: the installer itself is never run (that would install on this machine), so its pages and the .world
 // association are untested; a release on GitHub is not tried.
 //   node scripts/release.mjs [--tag x.y.z] [--no-smoke]      (npm run -s release:dry)
@@ -115,6 +117,8 @@ function assertArtifacts(version) {
   const inside = [...asar.keys()].sort().join(', ');
   check(inside === 'dist-electron/main.cjs, dist-electron/preload.cjs, dist/index.html, package.json', `app.asar holds ${inside}`);
   check(JSON.parse(asar.get('package.json').toString('utf8')).version === version, 'the packaged app has another version');
+  // the smoke test ran on the HTML file before the packages were built: the app must hold that very page
+  check(asar.get('dist/index.html').equals(read('release', 'artifacts', `demiurg-${version}.html`)), 'the packaged app holds another page than the HTML file');
 
   // no world besides the example: not as a file, not embedded (a .world is a zip: "PK…" is "UEsDB" in base64)
   const zip = zipNames(readFileSync(join(art, `Demiurg-${version}-win-x64-portable.zip`)));
@@ -167,14 +171,17 @@ function main(argv) {
 
   rmSync(out, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   mkdirSync(art, { recursive: true });
+  const copy = (from, to) => copyFileSync(from, join(art, to));
   run('web app', at('node_modules', 'vite', 'bin', 'vite.js'), ['build', '--logLevel', 'error']);
+  copy(at('dist', 'index.html'), `demiurg-${version}.html`);
+  // before the packages: this test asserts frame times, and for a while after 280 MB of packages were written the
+  // machine is too busy to meet them (two runs of two failed on the fine grid, 2026-12-28)
+  if (smoke) run('smoke html', at('scripts', 'smoke.mjs'), ['--file', join(art, `demiurg-${version}.html`)]);
   run('shell', at('scripts', 'build-electron.mjs'));
   run('plugin', at('scripts', 'build-plugin.mjs'));
   run('packages', at('node_modules', 'electron-builder', 'cli.js'), ['--win', '--x64', '--publish', 'never'], { CSC_IDENTITY_AUTO_DISCOVERY: 'false' });
 
-  const copy = (from, to) => copyFileSync(from, join(art, to));
   for (const f of [`Demiurg-Setup-${version}.exe`, `Demiurg-${version}-win-x64-portable.zip`]) copy(join(build, f), f);
-  copy(at('dist', 'index.html'), `demiurg-${version}.html`);
   for (const f of ['main.js', 'manifest.json', 'styles.css']) copy(at('dist-plugin', f), f);
   copy(EXAMPLE, 'example-earth.world');
   for (const f of ['LICENSE', 'THIRD-PARTY.md']) copy(at(f), f);
@@ -182,10 +189,7 @@ function main(argv) {
   sums(names);
   console.log(`ok    artifacts   ${names.length} files and SHA256SUMS.txt, version ${version}`);
 
-  if (smoke) {
-    run('smoke html', at('scripts', 'smoke.mjs'), ['--file', join(art, `demiurg-${version}.html`)]);
-    run('smoke app', at('scripts', 'app-smoke.mjs'), ['--exe', join(unpacked, 'Demiurg.exe')]);
-  }
+  if (smoke) run('smoke app', at('scripts', 'app-smoke.mjs'), ['--exe', join(unpacked, 'Demiurg.exe')]);
   for (const f of readdirSync(art).sort()) console.log(`      ${(statSync(join(art, f)).size / MB).toFixed(3).padStart(9)} MB  ${f}`);
   console.log(`RELEASE DRY OK: release/artifacts${smoke ? '' : ' (smoke tests skipped)'}`);
   return 0;
