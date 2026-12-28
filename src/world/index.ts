@@ -8,6 +8,7 @@ export * from './types';
 export { checkpointProblem, worldCheckpointsProblem, type CheckpointProblem, type WorldCheckpoints } from './checkpoints';
 export { WorldError, type WorldErrorCode } from './errors';
 export { decodeWorld, encodeWorld, checkWorld, createWorld, worldInputHash, worldMapHash, regionProblems, type CreateWorldOptions } from './container';
+export { SEED_MAX, drawSeed, streamSeed } from './seed';
 export { normalizeParams, modelDeviations, PARAM_ENUMS } from './params';
 export { migrate, runMigrations, MIGRATIONS, type RawWorld, type MigrationStep } from './migrate';
 export { fnv1a64, Fnv64, crc32 } from './hash';

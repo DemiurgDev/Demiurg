@@ -95,6 +95,24 @@ describe('DocumentManager', () => {
     expect(d && { name: d.name, dirty: d.dirty, z: decodeWorld(d.bytes).doc.elevation[2] }).toEqual({ name: null, dirty: false, z: 900 });
   });
 
+  it('a file without a seed gets one when it is saved, not when it is opened, and keeps it', async () => {
+    const { docs, files, drafts, host } = setup();
+    files.disk.set('a.world', encodeWorld(createWorld({ height: 4 })));
+    files.nextOpen = 'a.world';
+    await docs.open();
+    await docs.flushDraft();
+    expect([host.world.seed, docs.state.dirty, decodeWorld((await drafts.load())!.bytes).doc.seed]).toEqual([undefined, false, undefined]);
+    await docs.save();
+    const first = files.disk.get('a.world')!, seed = decodeWorld(first).doc.seed;
+    expect(seed).toBeTypeOf('number');
+    await docs.open();
+    expect(host.world.seed).toBe(seed);
+    await docs.save();
+    expect(files.disk.get('a.world')).toEqual(first);
+    docs.newWorld();
+    expect(host.world.seed).toBeTypeOf('number');
+  });
+
   it('the draft is stored uncompressed and reads back as the same world; a saved file is packed', async () => {
     const { host, docs, drafts, files } = setup();
     docs.newWorld();

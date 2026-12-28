@@ -2,11 +2,12 @@
 // worldInputHash and worldMapHash.
 // Container (a ZIP, see zip.ts), entries in this order:
 //   manifest.json         {format: "demiurg-world", formatVersion, minReaderVersion, grid: {width, height},
-//                          entries: [every entry name written]}
+//                          entries: [every entry name written], layers: [layer records, see registry.ts]}
 //   world.json            {params, seaLevelM, regions: [{index, id, name, color, kind?}], retiredRegionIds?: [slug],
-//                          checkpoints?: {source, config}}; checkpoints as in checkpoints.ts, only when set;
+//                          checkpoints?: {source, config}, seed?, generator?}; checkpoints as in checkpoints.ts, only when set;
 //                          params.model holds only the keys that differ from MODEL_DEFAULTS (owner decision
 //                          2026-12-19); retiredRegionIds only when not empty (owner decision 2026-12-21)
+//                          seed and generator as in types.ts; seed is optional because older files have none
 //   layers/elevation.i16  Int16 metres, row-delta coded (codec.ts)
 //   layers/regions.u16    Uint16 region index per cell, row-delta coded
 //   cache/climate.json    optional, opaque derived data
@@ -26,7 +27,9 @@ import { WorldError, asWorldError } from './errors';
 import { Fnv64 } from './hash';
 import { migrate } from './migrate';
 import { modelDeviations, normalizeParams } from './params';
-import { ENTRY, FORMAT_VERSION, WORLD_FORMAT, type DecodeResult, type Region, type WorldDoc } from './types';
+import { checkRegistry, layerRecords } from './registry';
+import { SEED_MAX, isSeed } from './seed';
+import { ENTRY, FORMAT_VERSION, WORLD_FORMAT, type DecodeResult, type Region, type WorldDoc, type WorldGenerator } from './types';
 import { extractZipEntry, readZipDirectory, writeZip, type ZipEntries } from './zip';
 
 const MB = 1 << 20;
@@ -95,6 +98,8 @@ function cleanRegion(r: Obj): Region {
   if (typeof r.kind === 'string') out.kind = r.kind;
   return out;
 }
+
+const isGenerator = (v: unknown): v is WorldGenerator => isObj(v) && typeof v.name === 'string' && Number.isInteger(v.version);
 
 export function decodeWorld(bytes: Uint8Array): DecodeResult {
   const dir = readZipDirectory(bytes);
@@ -183,6 +188,16 @@ export function decodeWorld(bytes: Uint8Array): DecodeResult {
     if (problem) warnings.push(`${problem}; the standard checkpoints are used`);
     else doc.checkpoints = w.checkpoints as WorldCheckpoints;
   }
+  if (isSeed(w.seed)) doc.seed = w.seed;
+  else if (w.seed !== undefined) warnings.push(`seed: ${JSON.stringify(w.seed)} is not a whole number 0..${SEED_MAX}, dropped`);
+  if (w.generator !== undefined) {
+    // without its seed the record would claim a world that the seed drawn at the next save does not make
+    if (isGenerator(w.generator) && doc.seed !== undefined) doc.generator = w.generator;
+    else warnings.push(`generator: ${doc.seed === undefined ? 'the file has no seed for it' : 'it needs a name and a whole number as version'}, dropped`);
+  }
+  const reg = checkRegistry(raw.manifest, (n) => dir.has(n), doc.cache, () => worldInputHash(doc));
+  for (const s of reg.warnings) warnings.push(s); // not spread: a hostile registry may hold 100 000s of records
+  if (reg.staleCache) delete doc.cache;
   const result: DecodeResult = { doc, warnings, filled: np.filled.map((s) => `params.${s}`) };
   if (newerVersion !== undefined) result.newerVersion = newerVersion;
   return result;
@@ -207,6 +222,8 @@ export function checkWorld(doc: WorldDoc): void {
     const problem = worldCheckpointsProblem(doc.checkpoints);
     if (problem) invalid(problem);
   }
+  if (doc.seed !== undefined && !isSeed(doc.seed)) invalid(`seed must be a whole number 0..${SEED_MAX}`);
+  if (doc.generator !== undefined && (!isGenerator(doc.generator) || doc.seed === undefined)) invalid('generator needs a name, a version and the seed of the world');
   if (doc.retiredRegionIds !== undefined) {
     const ids = new Set(doc.regions.map((r) => r.id)), seen = new Set<string>();
     if (!Array.isArray(doc.retiredRegionIds)) invalid('retiredRegionIds must be an array of slugs');
@@ -279,6 +296,10 @@ export function encodeWorld(doc: WorldDoc, o: { store?: boolean } = {}): Uint8Ar
   // replaced as a whole, not merged: a newly loaded set must not inherit keys of the one before
   if (doc.checkpoints) world.checkpoints = doc.checkpoints;
   else delete world.checkpoints;
+  if (doc.seed !== undefined) world.seed = doc.seed;
+  else delete world.seed;
+  if (doc.generator) world.generator = doc.generator;
+  else delete world.generator;
   const body: ZipEntries = new Map([
     [ENTRY.world, json(world)],
     [ENTRY.elevation, encodeRowDelta(doc.elevation, doc.width)],
@@ -292,6 +313,7 @@ export function encodeWorld(doc: WorldDoc, o: { store?: boolean } = {}): Uint8Ar
     minReaderVersion: 1,
     grid: { width: doc.width, height: doc.height },
     entries: [ENTRY.manifest, ...body.keys()],
+    layers: layerRecords(doc, (n) => body.has(n)),
   });
   return writeZip(new Map([[ENTRY.manifest, json(manifest)], ...body]), o.store ? 0 : 6);
 }
@@ -303,6 +325,8 @@ export interface CreateWorldOptions {
   seaLevelM?: number;
   /** Elevation of every cell, metres. Default -3800 (mean ocean depth): an all-ocean world. */
   fill?: number;
+  /** World seed; default none, so that this function stays deterministic. Callers that make a world for the user pass drawSeed(). */
+  seed?: number;
 }
 
 /** A new, valid world: one elevation everywhere, no regions. */
@@ -313,6 +337,7 @@ export function createWorld(o: CreateWorldOptions = {}): WorldDoc {
   const elevation = new Int16Array(width * height).fill(o.fill ?? -3800);
   return {
     width, height,
+    ...(o.seed !== undefined ? { seed: o.seed } : {}),
     params: JSON.parse(JSON.stringify(o.params ?? earthPreset())) as Params,
     seaLevelM: o.seaLevelM ?? 0,
     regions: [],

@@ -11,7 +11,7 @@ import { xUnavailable, type StabilityMap, type StabilityOptions, type StabilityX
 import defaultCheckpoints from '../../config/pruefpunkte.json';
 import { GRID_ROWS } from '../io/documents';
 import { refineWorld } from '../map';
-import { createWorld, decodeWorld, worldInputHash, worldMapHash, type WorldDoc } from '../world';
+import { createWorld, decodeWorld, drawSeed, worldInputHash, worldMapHash, type WorldDoc } from '../world';
 import {
   FETCH_DEFAULTS, bandTables, continentality, deriveSurface, encodeClimateCache, humidityBelts, moistureMarch, prepareDownscale, prepareMoisture,
   type Downscale, type March, type Moisture,
@@ -78,7 +78,7 @@ class Store {
    * app started with. store.params is the live copy of its model parameters: opening a world sets store.params from
    * the file (replace), and world.params follows store.params (before every run, and in syncParams before every save).
    */
-  world: WorldDoc = createWorld({ params: cloneParams(this.params), height: GRID_ROWS.normal });
+  world: WorldDoc = createWorld({ params: cloneParams(this.params), height: GRID_ROWS.normal, seed: drawSeed() });
   /**
    * Map and climate (coupling A). The model reads the map only when params.planet.landMode is 'map', and then only
    * through deriveSurface (land fraction per band). Every run reads the map as it is when the run starts; an edit

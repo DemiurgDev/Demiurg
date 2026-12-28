@@ -16,8 +16,6 @@ Approvals and product questions that block milestones are in
 
 - **Before the first push:** `npm run -s docs` can only refuse vault note names that once appeared in the
   repository. Add others (one regular expression per line) to the untracked `docs-deny.local.txt`. (M21)
-- **Decided 2026-12-28:** the world file gets a `seed` and a layer registry before 0.1.0:
-  [M27](milestones/M27.md).
 - **Decided 2026-12-28:** a language switch in the UI before 0.1.0: [M28](milestones/M28.md). Today the language
   is fixed at page load (`?lang=`, then the browser language). (M2)
 - **Any time, look at the Karte tab on a refined world with a few countries painted:** are borders in 14 km steps
@@ -147,8 +145,6 @@ Approvals and product questions that block milestones are in
 - Owner decision: the mass slider overwrites the luminosity with M⁴ each time it moves (the architecture's
   "defaults from main-sequence relations and can be overridden"). If that annoys, make it a button. (M16)
 - Owner decision: the star's radius has no parameter (always M^0.8); the architecture allows an override. (M16)
-- A random world's seed and ocean target are only in its name and in the note after creation, not in the file; see the
-  `seed` question in section 1. (M17)
 - The document bar calls the example Earth and random worlds "Neue Welt" until they are saved. (M17)
 - `npm run -s check -- --fast` takes about 11 s instead of 2: `tests/constellation.test.ts` alone needs 10 s and is not in
   `SLOW_TESTS` (`scripts/check.mjs`). Split off its slow cases or list it there. (seen in M17)

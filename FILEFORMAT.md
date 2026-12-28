@@ -34,11 +34,54 @@ Limits of the reader, uncompressed: `manifest.json` 1 MB, `world.json` 64 MB, ea
   "formatVersion": 1,
   "minReaderVersion": 1,
   "grid": { "width": 1440, "height": 720 },
-  "entries": ["manifest.json", "world.json", "layers/elevation.i16", "layers/regions.u16"]
+  "entries": ["manifest.json", "world.json", "layers/elevation.i16", "layers/regions.u16", "cache/climate.json"],
+  "layers": [
+    { "id": "elevation", "entry": "layers/elevation.i16", "kind": "i16", "origin": "authored" },
+    { "id": "regions", "entry": "layers/regions.u16", "kind": "u16", "origin": "authored" },
+    { "id": "climate", "entry": "cache/climate.json", "kind": "json", "origin": "generated",
+      "module": "climate", "moduleVersion": 2, "inputHash": "f9deed34ed261503" }
+  ]
 }
 ```
 
 `entries` lists every entry written; a listed entry that is missing makes the file corrupt.
+
+### The layer registry
+
+`layers` is optional: one record per raster or cache entry.
+
+| Key | Meaning |
+|---|---|
+| `id` | name of the layer |
+| `entry` | the entry that holds it |
+| `kind` | `i16`, `u16` (rasters, coded as below) or `json` |
+| `origin` | `authored` (the user's work) or `generated` (made by a module from other data) |
+| `module`, `moduleVersion` | generated layers: what made it |
+| `inputHash` | generated layers: hash of what it was made from |
+| `seed` | generated layers: the seed, when the module used one |
+
+**What `origin` promises: a generator never overwrites an authored layer or object.** It works around it, and may
+replace only what is `generated`. The two rasters are always written as `authored`, whatever a record in the file
+said, because the user can paint them.
+
+The entry names of the layers above are fixed: a file without a registry, or with a wrong one, is read by them. The
+following is reported on opening, one line each, and never stops the file from opening:
+
+| Found | What happens |
+|---|---|
+| `layers` is not a list | ignored, replaced by the next save |
+| a record without an `entry` name | kept as it is |
+| the entry is not in the file | the record is dropped by the next save |
+| a fixed entry with another `kind` | read as the fixed kind, corrected by the next save |
+| a second record for a fixed entry | ignored, dropped by the next save |
+| only the record of the cache names another input | the cache is kept, the record corrected by the next save |
+
+A climate cache that has a record and was made from another input than this world is dropped without a report: after a
+recalibration of the model that is true of every cache saved before.
+
+For the three entries above, every key of the first table is written anew on each save, whatever the record said;
+a wrong `id` or `origin` there is not reported. A record for an entry this version does not know is kept as it is and not checked further, except that the entry must
+be there. Unknown keys inside a record are kept too.
 
 ## The grid
 
@@ -69,9 +112,30 @@ To decode, rebuild each 16-bit word from the two planes and add up along each ro
   "seaLevelM": 0,
   "regions": [{ "index": 1, "id": "nordland", "name": "Nordland", "color": "#257de0", "kind": "optional" }],
   "retiredRegionIds": ["deleted-country"],
-  "checkpoints": { "source": "my-checkpoints.json", "config": { "version": 1, "pruefpunkte": [] } }
+  "checkpoints": { "source": "my-checkpoints.json", "config": { "version": 1, "pruefpunkte": [] } },
+  "seed": 77,
+  "generator": { "name": "noise", "version": 1, "oceanTarget": 0.7, "grid": { "width": 1440, "height": 720 } }
 }
 ```
+
+### Seed and generator
+
+`seed` is a whole number from 0 to 999 999 999, the one random seed of the world. Every new world gets one. A file
+without the key has none and gets one when it is next saved; opening it changes nothing. The example Earth inside the
+app is such a file: it has no fixed seed, so every copy saved from it gets its own, and the committed fixture never
+changes. The seed is not a model input and does not enter the input hash of `cache/climate.json`. Modules that need
+random numbers must take them from `streamSeed(seed, module, entity, tick)` in `src/world/seed.ts`, never from one
+sequential stream; no module does yet.
+
+`generator` is there only when the map was made at random: with the seed, everything needed to make that map again
+(`name` and a whole number as `version` are required; `oceanTarget` is the wanted ocean share, `version` rises when
+the same seed would give other heights). It describes how the world began, not the map after later edits or refining.
+A generator this version does not know is kept as it is.
+The synthetic test worlds of `world -- new` store their seed but no `generator`.
+
+An unusable `seed`, a `generator` without such a `name` and `version`, and a `generator` in a file without a usable
+seed are reported on opening and dropped. The Obsidian plugin uses neither these keys nor the layer registry. `formatVersion`
+stays 1: all three are additive.
 
 ### Countries
 

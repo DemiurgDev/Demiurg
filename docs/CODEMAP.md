@@ -157,7 +157,7 @@ type: Lang Params
 browser.ts 53L - Browser FileStore: open through a hidden <input type=file> (upload), save and saveAs through a download of a Blob. Contract: DOM only.
 uses: io/types
 cls BrowserFileStore: open, save, saveAs
-documents.ts 237L - DocumentManager: the document the user works on (new, open, save, draft), independent of the UI and the store. Contract: no DOM, no i18n.
+documents.ts 239L - DocumentManager: the document the user works on (new, open, save, draft), independent of the UI and the store. Contract: no DOM, no i18n.
 uses: io/types, model/params, world/index
 cls DocumentManager: get state, subscribe, newWorld, startFrom, markDirty, open, save, peekDraft, restore, flushDraft
 iface: DocHost{4} DocState{3}
@@ -250,14 +250,15 @@ reexport * from ./bands
 reexport * from ./compose
 reexport * from ./regions
 reexport * from ./resample
-reexport elevationForOcean, noiseRows, randomElevation from ./noise
-noise.ts 95L - Random terrain: seamless fractal value noise on the sphere, cut at the level that gives a wanted ocean share.
+reexport NOISE_GENERATOR, elevationForOcean, noiseRows, randomElevation from ./noise
+noise.ts 98L - Random terrain: seamless fractal value noise on the sphere, cut at the level that gives a wanted ocean share.
 uses: map/grid
 fn hash3(x: number, y: number, z: number, seed: number): number
 fn valueNoise(x: number, y: number, z: number, seed: number): number - Trilinear value noise in 0..1 on the integer lattice.
 fn noiseRows(g: Grid, seed: number, out: Uint16Array, j0: number, j1: number): void
 fn elevationForOcean(g: Grid, levels: Uint16Array, share: number): Int16Array
 fn randomElevation(g: Grid, seed: number, share: number): Int16Array - Random terrain in one call.
+const: NOISE_GENERATOR
 regions.ts 233L - Regions (countries) on the map grid: stable slug ids, free raster indices, per-region statistics, the region brush and the flood fill.
 uses: map/brush, map/grid
 fn regionSlug(name: string, taken: ReadonlySet<string>): string - A stable slug for `name` that is not in `taken`.
@@ -608,8 +609,8 @@ codec.ts 50L - Row-delta codec for 16-bit raster layers (format version 1, codec
 fn encodeRowDelta(data: Int16Array | Uint16Array, width: number): Uint8Array
 fn decodeRowDeltaU16(bytes: Uint8Array, width: number, cells: number): Uint16Array
 fn decodeRowDeltaI16(bytes: Uint8Array, width: number, cells: number): Int16Array
-container.ts 355L - encodeWorld / decodeWorld: WorldDoc <-> `.world` bytes (format version 1), plus createWorld, worldInputHash and worldMapHash.
-uses: map/grid, model/params, world/checkpoints, world/codec, world/errors, world/hash, world/migrate, world/params, world/types, world/zip
+container.ts 380L - encodeWorld / decodeWorld: WorldDoc <-> `.world` bytes (format version 1), plus createWorld, worldInputHash and worldMapHash.
+uses: map/grid, model/params, world/checkpoints, world/codec, world/errors, world/hash, world/migrate, world/params, world/registry, world/seed, world/types, world/zip
 fn regionProblems(regions: unknown): string[] - Problems of a region table (format rules), each as one line; empty when valid.
 fn decodeWorld(bytes: Uint8Array): DecodeResult
 fn checkWorld(doc: WorldDoc): void - Throws WorldError('invalid') when the doc cannot be written as format version 1.
@@ -617,7 +618,7 @@ fn encodeWorld(doc: WorldDoc, o: { store?: boolean } = {}): Uint8Array
 fn createWorld(o: CreateWorldOptions = {}): WorldDoc - A new, valid world: one elevation everywhere, no regions.
 fn worldInputHash(doc: WorldDoc): string
 fn worldMapHash(doc: Pick<WorldDoc, 'width' | 'height' | 'seaLevelM' | 'elevation'>): string
-iface: CreateWorldOptions{4}
+iface: CreateWorldOptions{5}
 errors.ts 29L - Typed errors of the world container.
 cls WorldError
 fn asWorldError<T>(code: WorldErrorCode, what: string, fn: () => T): T
@@ -627,12 +628,13 @@ cls Fnv64: update, updateWords, updateString, digest
 fn fnv1a64(bytes: Uint8Array | string): string
 fn utf8(s: string): Uint8Array - UTF-8 encoding without TextEncoder (not part of the pure-core globals).
 fn crc32(bytes: Uint8Array): number - CRC-32 (IEEE 802.3, as in ZIP), unsigned.
-index.ts 15L - src/world: the world document and its `.world` container (format version 1).
-uses: world/checkpoints, world/codec, world/container, world/errors, world/hash, world/migrate, world/params, world/types, world/zip
+index.ts 16L - src/world: the world document and its `.world` container (format version 1).
+uses: world/checkpoints, world/codec, world/container, world/errors, world/hash, world/migrate, world/params, world/seed, world/types, world/zip
 reexport * from ./types
 reexport checkpointProblem, worldCheckpointsProblem, CheckpointProblem, WorldCheckpoints from ./checkpoints
 reexport WorldError, WorldErrorCode from ./errors
 reexport decodeWorld, encodeWorld, checkWorld, createWorld, worldInputHash, worldMapHash, regionProblems, CreateWorldOptions from ./container
+reexport SEED_MAX, drawSeed, streamSeed from ./seed
 reexport normalizeParams, modelDeviations, PARAM_ENUMS from ./params
 reexport migrate, runMigrations, MIGRATIONS, RawWorld, MigrationStep from ./migrate
 reexport fnv1a64, Fnv64, crc32 from ./hash
@@ -650,9 +652,20 @@ uses: model/params
 fn modelDeviations(model: unknown): Record<string, unknown>
 fn normalizeParams(raw: unknown, …): { params: Params; warnings: string[]; filled…
 const: PARAM_ENUMS
-types.ts 83L - The world document: the one source of truth that a `.world` file holds.
+registry.ts 73L - The layer registry (manifest.json key `layers`): one record per raster or cache entry, saying where it is, who made it and from what.
+uses: world/types
+fn checkRegistry(manifest: Obj, has: (entry: string) => boolean, cache: Obj | undefined, …): RegistryCheck
+fn layerRecords(doc: WorldDoc, written: (entry: string) => boolean): unknown[]
+iface: RegistryCheck{2}
+seed.ts 29L - The world seed (world.json key `seed`) and the random numbers derived from it.
+uses: world/hash
+fn isSeed(v: unknown): v is number
+fn drawSeed(): number - A seed for a world that has none.
+fn streamSeed(seed: number, module: string, entity: string | number, tick: number): number
+const: SEED_MAX
+types.ts 103L - The world document: the one source of truth that a `.world` file holds.
 uses: model/params, world/checkpoints
-iface: Region{5} WorldUnknown{4} WorldDoc{11} DecodeResult{4}
+iface: Region{5} WorldGenerator{4} WorldUnknown{4} WorldDoc{13} DecodeResult{4}
 const: WORLD_FORMAT FORMAT_VERSION ENTRY
 zip.ts 99L - Minimal ZIP reader and deterministic ZIP writer for the world container.
 uses: world/errors, world/hash
@@ -729,7 +742,7 @@ fn createRecent(file: string | null): Recent
 iface: Recent{5}
 const: RECENT_MAX
 ## other
-tests: bands.test.ts brush.test.ts climate2d-earth.test.ts climate2d.test.ts compose.test.ts constellation.test.ts coupling.test.ts docs.test.ts ebm-exchange.test.ts ebm.test.ts editor-session.test.ts eichung.test.ts electron-host.test.ts globe-geo.test.ts golden.test.ts grid.test.ts i18n.test.ts insolation.test.ts io-contract.ts io.test.ts kalibrierung.test.ts model-text.test.ts moisture-earth.test.ts moisture.test.ts moons-guest.test.ts noise.test.ts plugin-copy.test.ts plugin-links.test.ts plugin.test.ts presets.test.ts regions-session.test.ts regions.test.ts release.test.ts resample-earth.test.ts resample.test.ts sim-cli.test.ts stability-fallback.test.ts stability-rules.test.ts stability.test.ts stubs/fake-viewer.ts stubs/obsidian.ts surface.test.ts sweep.test.ts timeaxis.test.ts undo.test.ts world-checkpoints.test.ts world-png-cli.test.ts world-size.test.ts world.test.ts
+tests: bands.test.ts brush.test.ts climate2d-earth.test.ts climate2d.test.ts compose.test.ts constellation.test.ts coupling.test.ts docs.test.ts ebm-exchange.test.ts ebm.test.ts editor-session.test.ts eichung.test.ts electron-host.test.ts globe-geo.test.ts golden.test.ts grid.test.ts i18n.test.ts insolation.test.ts io-contract.ts io.test.ts kalibrierung.test.ts model-text.test.ts moisture-earth.test.ts moisture.test.ts moons-guest.test.ts noise.test.ts plugin-copy.test.ts plugin-links.test.ts plugin.test.ts presets.test.ts regions-session.test.ts regions.test.ts release.test.ts resample-earth.test.ts resample.test.ts sim-cli.test.ts stability-fallback.test.ts stability-rules.test.ts stability.test.ts stubs/fake-viewer.ts stubs/obsidian.ts surface.test.ts sweep.test.ts timeaxis.test.ts undo.test.ts world-checkpoints.test.ts world-png-cli.test.ts world-registry.test.ts world-size.test.ts world.test.ts
 scripts: app-smoke.mjs build-electron.mjs build-plugin.mjs calibrate.ts check.mjs codemap.mjs cru-targets.ts docs.ts earth-fixture.ts earth-land.ts golden.ts i18n-check.mjs lib/after-pack.cjs lib/app-dialog-stub.cjs lib/calibration.ts lib/cli.ts lib/docs.ts lib/golden.ts lib/moisture.ts lib/notices.mjs lib/obsidian-sandbox.mjs lib/obsidian-shim.cjs lib/png.ts lib/run.ts lib/smoke-docs.mjs lib/smoke-editor.mjs lib/smoke-fine.mjs lib/smoke-flow.mjs lib/smoke-karte.mjs lib/smoke-layers.mjs lib/smoke-regions.mjs lib/smoke-sidebar.mjs lib/smoke-tabs.mjs lib/stations.ts lib/terrain.ts lib/unwrapped.mjs lib/vault-guard.ts obsidian-smoke.mjs plugin-copy.ts release.mjs screenshots.ts sim.ts smoke.mjs version-sync.mjs world.ts
 config: calibration-targets.json moisture-regions.json moisture-result.json pruefpunkte.json stations-result.json stations.json
 src: style.css

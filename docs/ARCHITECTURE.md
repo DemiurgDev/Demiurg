@@ -80,8 +80,15 @@ shown climate belongs to exactly this world, about 0.1 MB for the Earth map). A 
 load forever (`tests/fixtures/v1-mini.world`), unknown entries and unknown JSON keys at any
 depth are kept, entry CRCs are verified, and every read failure is a typed `WorldError`.
 A file whose `minReaderVersion` is newer than the reader is refused with a message (`too-new`); a newer `formatVersion` with a readable `minReaderVersion` opens flagged (`DecodeResult.newerVersion`) and the app keeps it read-only (M8).
-Implemented in `src/world` (M3); the format is described in the header of
+Implemented in `src/world` (M3); the format is described in `FILEFORMAT.md` and in the header of
 `src/world/container.ts`.
+
+**Seed and origin (M27).** Each world has one `seed` in `world.json`. A module that generates content derives its
+random numbers with `streamSeed(seed, module, entity, tick)` (`src/world/seed.ts`), never from a sequential stream, so
+that adding a module does not change the numbers of the others. The manifest has a layer registry (`layers`,
+`src/world/registry.ts`): per layer its entry, kind, `origin`, and for generated ones module, version and input hash.
+The rule behind `origin`: **a generator never overwrites an `authored` layer or object**; it works around it. So far
+only the climate cache is `generated`.
 A binary container cannot be read or grepped into an agent's context by accident, has no
 base64 overhead and carries checksums.
 *Alternative:* JSON with base64 rasters if zero runtime dependencies or readable git diffs
@@ -127,7 +134,7 @@ and are documents without a file (`DocumentManager.startFrom`): drafted, but not
 until the first edit, because they can be made again.
 
 The random world is value noise on the sphere, cut at the level that gives the wanted ocean
-share (`src/map/noise.ts`); the seed is not stored in the file. The example Earth is embedded
+share (`src/map/noise.ts`); the file stores its `seed` and a `generator` record, enough to make it again. The example Earth is embedded
 in the app as `config/example-earth.world`, a copy of the Earth fixture (app code must not
 import from `tests/`; a test keeps the two equal). It makes `dist/index.html` 2.7 MB instead
 of 0.9 MB. *Alternative:* a coarser example, at the price of a map that looks worse than the

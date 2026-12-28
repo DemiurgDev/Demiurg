@@ -7,4 +7,4 @@ export * from './bands';
 export * from './compose';
 export * from './regions';
 export * from './resample';
-export { elevationForOcean, noiseRows, randomElevation } from './noise';
+export { NOISE_GENERATOR, elevationForOcean, noiseRows, randomElevation } from './noise';

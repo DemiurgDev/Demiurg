@@ -30,6 +30,19 @@ export interface Region {
   kind?: string;
 }
 
+/**
+ * How a random world was made: with the world's `seed`, everything needed to make it again. It describes the start,
+ * not the map as it is now. Other generators may need other keys; the container keeps the object as it is.
+ */
+export interface WorldGenerator {
+  name: string;
+  version: number;
+  /** Wanted ocean share, 0..1. */
+  oceanTarget?: number;
+  /** The grid it was made on; the world may have been refined since. */
+  grid?: { width: number; height: number };
+}
+
 /** What the reader found but does not understand; written back unchanged on save. */
 export interface WorldUnknown {
   /** The whole manifest.json as read; known fields are written over it on save. */
@@ -59,6 +72,13 @@ export interface WorldDoc {
    * `checkpoints`, written only when set (owner decision 2026-12-28).
    */
   checkpoints?: WorldCheckpoints;
+  /**
+   * World seed, 0..SEED_MAX (seed.ts). Missing only in a world from a file without one, until its next save. Not a
+   * model input. world.json key `seed` (owner decision 2026-12-28).
+   */
+  seed?: number;
+  /** Set when the map came from a generator; needs `seed`. world.json key `generator`. */
+  generator?: WorldGenerator;
   /** Elevation in metres, Int16, row-major from the north-west corner. */
   elevation: Int16Array;
   /** Region index per cell (0 = none). */

@@ -3,7 +3,8 @@
 // DraftStore, and reports through plain data (results of the calls, `state`, subscribe) that the UI words. Rules:
 //  - save() writes the host's world with the live model params (host.syncParams first) through the FileStore:
 //    saveAs while the document has no file, save afterwards. A read-only document (a file newer than this app)
-//    is never written, and never drafted (the draft would drop what this version does not know).
+//    is never written, and never drafted (the draft would drop what this version does not know). A world from a
+//    file without a seed gets one here; opening alone changes nothing.
 //  - the draft slot always mirrors the document the user sees: written a moment after every edit (`draftDelayMs`),
 //    at once after new/open/save and on flushDraft() (page hide); a pristine new world clears it instead. It is
 //    written uncompressed: packing a 2880 × 1440 world takes half a second, during which the app would stand still.
@@ -15,7 +16,7 @@
 //  - open() and restore() decode with decodeWorld; a WorldError becomes { ok: false, error } and changes nothing.
 // Not captured: edits that were undone back to the saved state still count as unsaved.
 import type { Params } from '../model/params';
-import { createWorld, decodeWorld, encodeWorld, WorldError, type WorldDoc } from '../world';
+import { createWorld, decodeWorld, drawSeed, encodeWorld, WorldError, type WorldDoc } from '../world';
 import { worldFileName, type DraftStore, type FileRef, type FileStore, type OpenedFile } from './types';
 
 /** Grids a new world can have, by rows: normal 1440 × 720 (0.25° cells), fine 2880 × 1440 (0.125°) (docs/ARCHITECTURE.md, "Map model"). */
@@ -87,7 +88,7 @@ export class DocumentManager {
 
   /** A new, empty ocean world on the chosen grid, with the model parameters the app has now. */
   newWorld(grid: GridChoice = 'normal'): void {
-    this.begin(createWorld({ params: clone(this.host.params), height: GRID_ROWS[grid] }), true);
+    this.begin(createWorld({ params: clone(this.host.params), height: GRID_ROWS[grid], seed: drawSeed() }), true);
   }
 
   /** A new document with content that comes from no file of the user (example Earth, random world): no name, not yet
@@ -153,6 +154,7 @@ export class DocumentManager {
     if (this.readOnlyVersion !== null) return { ok: false, cancelled: false, reason: 'read-only' };
     let bytes: Uint8Array;
     try {
+      this.host.world.seed ??= drawSeed();
       bytes = this.encode();
     } catch (e) {
       return { ok: false, cancelled: false, reason: 'failed', message: errorOf(e).message };

@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { deriveSurface } from '../src/climate2d';
 import { earthPreset } from '../src/model/params';
 import { surfaceLandShare } from '../src/model/surface';
-import { createWorld, encodeWorld, fnv1a64, worldInputHash } from '../src/world';
+import { createWorld, decodeWorld, encodeWorld, fnv1a64, worldInputHash } from '../src/world';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const W = 1440, H = 720, STRIDE = 15, FIRST = 7;
@@ -104,7 +104,8 @@ async function main(): Promise<void> {
   const { bytes, landPct, inputHash } = build(parseGrid(new Uint8Array(raw)));
   const line = `earth.world ${W}x${H}  ${bytes.length} B  land ${landPct.toFixed(2)} %  input ${inputHash}  bytes ${fnv1a64(bytes)}  raw ${raw.length} B ${fnv1a64(new Uint8Array(raw))}`;
   if (args.includes('--check')) {
-    const same = existsSync(OUT) && Buffer.compare(readFileSync(OUT), Buffer.from(bytes)) === 0;
+    // written anew first: the committed file is older than the layer registry and keeps its bytes
+    const same = existsSync(OUT) && Buffer.compare(encodeWorld(decodeWorld(readFileSync(OUT)).doc), bytes) === 0;
     console.log(`${same ? 'identical' : 'DIFFERS'}  ${line}`);
     if (!same) process.exitCode = 1;
     return;

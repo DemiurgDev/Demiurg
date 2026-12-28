@@ -8,7 +8,7 @@ import { refineFactor, refineWorld } from '../src/map/resample';
 import { earthPreset } from '../src/model/params';
 import { hexToRgb, terrainPalette } from '../src/ui/colors';
 import {
-  WorldError, createWorld, decodeWorld, encodeWorld, readZipDirectory, worldInputHash, type WorldDoc,
+  SEED_MAX, WorldError, createWorld, decodeWorld, drawSeed, encodeWorld, readZipDirectory, worldInputHash, type WorldDoc,
 } from '../src/world';
 import { PRESETS } from './lib/run';
 import { encodePng } from './lib/png';
@@ -25,7 +25,8 @@ commands:
   new <file> [--size H] [--terrain ocean|noise] [--regions N] [--preset earth|ring|guest|sky]
              [--seed N] [--force]
                                  write a new world: H rows (default 180, width 2H), all ocean
-                                 (default) or synthetic noise terrain with N Voronoi regions on land
+                                 (default) or synthetic noise terrain with N Voronoi regions on land; the
+                                 seed (noise, regions: default 1, else drawn) is stored in the file
   refine <file> --out <file> [--size H] [--force]
                                  the same world on H rows (default 1440: 2880x1440 cells), H an integer
                                  multiple of its rows; coasts, regions and ids stay, heights are
@@ -91,6 +92,15 @@ function extraPaths(raw: unknown, known: unknown, prefix: string, out: string[])
   return out;
 }
 
+const LAYER_KEYS = ['id', 'entry', 'kind', 'origin', 'module', 'moduleVersion', 'inputHash', 'seed'];
+/** One registry record as read from the file, known keys first. */
+function layerLine(r: unknown): string {
+  if (typeof r !== 'object' || r === null || Array.isArray(r)) return JSON.stringify(r);
+  const o = r as Record<string, unknown>, extra = Object.keys(o).filter((k) => !LAYER_KEYS.includes(k));
+  const s = LAYER_KEYS.filter((k) => o[k] !== undefined).map((k) => (k === 'id' ? String(o[k]) : `${k} ${String(o[k])}`)).join('  ');
+  return s + (extra.length ? `  unknown keys ${extra.join(', ')}` : '');
+}
+
 function inspect(file: string): void {
   const { bytes, doc, warnings, filled } = load(file);
   const dir = readZipDirectory(bytes);
@@ -102,14 +112,15 @@ function inspect(file: string): void {
   }
   const hash = worldInputHash(doc);
   const cacheHash = doc.cache?.inputHash;
-  const known = { params: earthPreset(), seaLevelM: 0, regions: [], retiredRegionIds: [] };
-  const { checkpoints: _set, ...rawWorld } = doc.unknown.world; // read on its own line below
+  const known = { params: earthPreset(), seaLevelM: 0, regions: [], retiredRegionIds: [], seed: 0 };
+  const { checkpoints: _set, generator: _gen, ...rawWorld } = doc.unknown.world; // read on their own lines below
   const extra = extraPaths(rawWorld, known, '', []);
-  const knownManifest = { format: '', formatVersion: 1, minReaderVersion: 1, grid: { width: 0, height: 0 }, entries: [] };
+  const knownManifest = { format: '', formatVersion: 1, minReaderVersion: 1, grid: { width: 0, height: 0 }, entries: [], layers: [] };
   const extraManifest = extraPaths(doc.unknown.manifest, knownManifest, '', []);
   const regionKeys = new Set(['index', 'id', 'name', 'color', 'kind']);
   const extraRegion = [...new Set(Object.values(doc.unknown.regions).flatMap((r) => Object.keys(r).filter((k) => !regionKeys.has(k))))];
   const regionList = doc.regions.slice(0, 6).map((r) => r.id).join(', ') + (doc.regions.length > 6 ? `, ... (${doc.regions.length - 6} more)` : '');
+  const layers = doc.unknown.manifest.layers;
   const lines = [
     ['file', `${file}  ${kb(bytes.length)}`],
     ['format', `demiurg-world v1`],
@@ -119,7 +130,10 @@ function inspect(file: string): void {
     ['terrain', `sea level ${doc.seaLevelM} m; land ${pct(landShare(doc))} of the area; elevation ${min}..${max} m`],
     ['regions', (doc.regions.length ? `${doc.regions.length} (${regionList}); ${pct(withRegion / doc.elevation.length)} of the cells assigned` : `none; ${withRegion} cells assigned`) + (doc.retiredRegionIds?.length ? `; ${doc.retiredRegionIds.length} retired ids` : '')],
     ['checkpoints', doc.checkpoints ? `${doc.checkpoints.config.pruefpunkte.length} from "${doc.checkpoints.source}"` : 'none (the standard set)'],
-    ['cache', doc.cache ? `inputHash ${String(cacheHash)} (${cacheHash === hash ? 'current' : 'stale'})` : 'none'],
+    ['seed', doc.seed === undefined ? 'none (drawn at the next save)' : String(doc.seed)],
+    ['generator', doc.generator ? JSON.stringify(doc.generator) : 'none'],
+    ...(Array.isArray(layers) && layers.length ? layers.map((r) => ['layer', layerLine(r)]) : [['layer', 'no registry (read by the fixed names)']]),
+    ['cache', doc.cache ? `inputHash ${String(cacheHash)} (${cacheHash === hash ? 'current' : 'stale'})` : dir.has('cache/climate.json') ? 'in the file, but stale or unusable: dropped on opening' : 'none'],
     ['unknown', [
       extraManifest.length ? `manifest keys ${extraManifest.join(', ')}` : '',
       extraRegion.length ? `region keys ${extraRegion.slice(0, 8).join(', ')}` : '',
@@ -171,11 +185,12 @@ function create(file: string, opts: Map<string, string>): void {
   const height = intOpt(opts, 'size', 180);
   const gp = gridProblem(2 * height, height);
   if (gp) throw new UsageError(`--size: ${gp}`);
-  const doc = createWorld({ height, params: PRESETS[preset]() });
-  const seed = intOpt(opts, 'seed', 1);
-  if (terrain === 'noise') noiseTerrain(doc, seed);
   const nr = intOpt(opts, 'regions', 0);
   if (nr > 65535) throw new UsageError(`--regions must be at most 65535, got ${nr}`);
+  const seed = intOpt(opts, 'seed', terrain === 'noise' || nr ? 1 : drawSeed());
+  if (seed > SEED_MAX) throw new UsageError(`--seed must be at most ${SEED_MAX}, got ${seed}`);
+  const doc = createWorld({ height, params: PRESETS[preset](), seed });
+  if (terrain === 'noise') noiseTerrain(doc, seed);
   if (nr) voronoiRegions(doc, nr, seed);
   const bytes = encodeWorld(doc);
   mkdirSync(dirname(file) || '.', { recursive: true });
@@ -192,6 +207,7 @@ function refine(file: string, opts: Map<string, string>): void {
   if (newerVersion !== undefined) throw new FileError(`${file} has format ${newerVersion}, newer than this version: writing it would drop what it does not know`);
   const rows = intOpt(opts, 'size', 1440);
   if (!refineFactor(doc.height, rows)) throw new UsageError(`--size: ${rows} rows are not an integer multiple (at least 2, at most 4320 rows) of the ${doc.height} of ${file}`);
+  doc.seed ??= drawSeed(); // a file without a seed gets one when it is written
   const bytes = encodeWorld(refineWorld(doc, rows));
   mkdirSync(dirname(out) || '.', { recursive: true });
   writeFileSync(out, bytes);

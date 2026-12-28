@@ -10,15 +10,14 @@
 import { fmtNum } from '../i18n/format';
 import { t } from '../i18n/t';
 import { GRID_ROWS, type DocumentManager, type GridChoice } from '../io';
-import { cellCount, elevationForOcean, makeGrid, noiseRows, oceanShare } from '../map';
+import { NOISE_GENERATOR, cellCount, elevationForOcean, makeGrid, noiseRows, oceanShare } from '../map';
 import { earthPreset } from '../model/params';
-import { createWorld, decodeWorld, type WorldDoc } from '../world';
+import { SEED_MAX, createWorld, decodeWorld, type WorldDoc } from '../world';
 import { cellKmText } from './cell-size';
 import { card, el } from './views/common';
 
 /** Slider range of the ocean target, percent. */
 const OCEAN_PCT = [5, 95] as const;
-const SEED_MAX = 999_999_999;
 const SLICE_MS = 20;
 /** What the form shows; survives leaving and re-entering the start screen. */
 const form = { seed: 1, oceanPct: 70, grid: 'normal' as GridChoice };
@@ -41,7 +40,8 @@ export async function randomWorld(
   const params = earthPreset();
   params.name = t('Zufallswelt {seed}', { seed: o.seed });
   params.planet.landMode = 'map';
-  const doc = createWorld({ params, height: GRID_ROWS[o.grid] });
+  const doc = createWorld({ params, height: GRID_ROWS[o.grid], seed: o.seed });
+  doc.generator = { ...NOISE_GENERATOR, oceanTarget: o.ocean, grid: { width: doc.width, height: doc.height } };
   const g = makeGrid(doc.width, doc.height);
   const levels = new Uint16Array(cellCount(g));
   for (let j = 0; j < g.height; ) {

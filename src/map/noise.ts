@@ -8,6 +8,9 @@
 // distance from the cut level, so high land lies inland and the deep sea far from land.
 import { cellCount, colLon, latLonToVector, rowLat, rowWeights, type Grid } from './grid';
 
+/** What a world file records about terrain from here. Raise `version` when the same seed gives other heights. */
+export const NOISE_GENERATOR = { name: 'noise', version: 1 } as const;
+
 export function hash3(x: number, y: number, z: number, seed: number): number {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(z, 0x9e3779b1) ^ Math.imul(seed, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);

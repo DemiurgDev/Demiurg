@@ -71,6 +71,9 @@ describe('world refine CLI', () => {
       expect(r.status, r.stderr + r.stdout).toBe(0);
       expect(r.stdout).toMatch(/72x36 -> 360x180/);
       const { doc } = decodeWorld(new Uint8Array(readFileSync(FIXTURE)));
+      expect(doc.seed).toBeUndefined();
+      doc.seed = decodeWorld(new Uint8Array(readFileSync(out))).doc.seed; // drawn by the CLI
+      expect(doc.seed).toBeTypeOf('number');
       expect(Buffer.from(encodeWorld(refineWorld(doc, 180))).equals(readFileSync(out))).toBe(true);
       expect(cli().status).toBe(2);
       expect(cli('--out', out, '--size', '180').status).toBe(2); // exists, no --force

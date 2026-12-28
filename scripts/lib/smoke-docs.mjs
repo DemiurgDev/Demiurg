@@ -144,6 +144,7 @@ async function run(page, dir, url, dialogs, root) {
   text += ` regions ${filled} cells ${regionHash(dec.doc) === r1 ? 'equal' : 'DIFFER'}`;
   if (regionHash(dec.doc) !== r1) return fail('regions raster or table of the saved file differ from the page', text);
   if (dec.warnings.length || dec.filled.length) return fail(`the saved file reads back with warnings: ${[...dec.warnings, ...dec.filled].join('; ')}`, text);
+  if (!Number.isInteger(dec.doc.seed) || !(dec.doc.unknown.manifest.layers?.length >= 2)) return fail(`the saved file has seed ${dec.doc.seed} or no layer registry`, text);
   f = await flags();
   if (f.dirty || f.name !== savedName) return fail(`after Speichern: dirty=${f.dirty} name="${f.name}"`, text);
 
