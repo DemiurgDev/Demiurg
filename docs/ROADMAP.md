@@ -43,6 +43,9 @@ milestone must know under "Notes" in that file.
 | [M23](milestones/M23.md) | Recalibration against the real Earth | L | M11 | done |
 | [M24](milestones/M24.md) | Fine grid: 2880×1440 as a choice | M | M12 | done |
 | [M25](milestones/M25.md) | Time axis in Earth days: the step count follows the year | S | M16 | done |
+| [M26](milestones/M26.md) | Winds for the moisture layers | L | M18, M23 | todo |
+| [M27](milestones/M27.md) | File format: world seed and layer registry | M | M22 | todo |
+| [M28](milestones/M28.md) | Last changes before 0.1.0 | M | M22, M26, M27 | todo |
 
 Order of work: guard rails first, then one vertical slice (world file → map core → globe →
 painting → saving → desktop shell → recompute → 2D temperature → countries → plugin → links),
@@ -52,7 +55,9 @@ the calibrated model values and the goldens; it runs before M18 and M21 and is b
 later milestones pin their numbers against the new calibration. M24 (fine grid, decided by the owner after M12) is
 independent of the physics; done before M17, which takes the grid choice into its guided path. M25 (step length
 of one Earth day at every year length, decided by the owner after the M16 review) is best done before M17, which
-otherwise rewords day labels that M25 makes right.
+otherwise rewords day labels that M25 makes right. M26 to M28 (owner decisions of 2026-12-28, after M22) come
+before 0.1.0 is published: M26 and M27 are independent of each other, M28 comes last and ends with the release
+run.
 
 ## Open items
 
@@ -90,6 +95,6 @@ Open product questions (defaults apply until answered):
   0.25° by default, 2880×1440 as a choice per world since M24.)
 - May the precipitation layer ship as "experimental" if it fails its Earth checks? (M18 is done: the brief's six
   checks pass, but the layer is wrong on a continental scale and ships as two separate layers marked "(exp.)";
-  the decision to take is in `docs/OPEN.md`, "M22 (moisture, M18)".)
+  decided on 2026-12-28: M26 improves the winds before 0.1.0, see `docs/OPEN.md`, "Moisture layers (M18)".)
 - Is an unsigned Windows installer acceptable for 0.1, with macOS and Linux later?
 - Decided on 2026-12-27: the Azgaar export stays, and the checkpoints stay with neutral example criteria.

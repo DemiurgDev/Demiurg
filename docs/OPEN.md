@@ -16,11 +16,10 @@ Approvals and product questions that block milestones are in
 
 - **Before the first push:** `npm run -s docs` can only refuse vault note names that once appeared in the
   repository. Add others (one regular expression per line) to the untracked `docs-deny.local.txt`. (M21)
-- **Format, any time before the first release:** reserve a world `seed` and a generic layer registry (origin,
-  input hash) in the world file now, or accept a format migration later? See
-  [PHASE2.md](PHASE2.md), last section. Not decided; M8 added neither.
-- **Any time:** a language switch in the UI? Today the language is fixed at page load
-  (`?lang=`, then the browser language). It was not in the brief of M17 and is not built. (M2)
+- **Decided 2026-12-28:** the world file gets a `seed` and a layer registry before 0.1.0:
+  [M27](milestones/M27.md).
+- **Decided 2026-12-28:** a language switch in the UI before 0.1.0: [M28](milestones/M28.md). Today the language
+  is fixed at page load (`?lang=`, then the browser language). (M2)
 - **Any time, look at the Karte tab on a refined world with a few countries painted:** are borders in 14 km steps
   good enough, or is smoothed (anti-aliased) border drawing still wanted? Also not built: coarsening a world, a
   grid of its own per layer. And: refining flattens small painted islands (one 30 km dab of 100 m land keeps a
@@ -99,12 +98,12 @@ Approvals and product questions that block milestones are in
   about 7 MB in `node_modules`. (M13)
 - The mtime poll stats the world file every 2 s while a globe leaf is open. (M13)
 
-### Moisture layers (M18): decide before 0.1.0 is published
-- **Owner decision:** the moisture layers meet the six Earth checks of the M18 brief but are wrong on a
-  continental scale (eastern United States and south-east China are desert; steppe and desert cover 44 % of the
-  land, Earth 30 %). They ship as two separate layers marked "(exp.)" next to the untouched thermal zone layer.
-  Keep them in 0.1.0 like that, hide them behind a setting, or spend a milestone on winds that are not purely
-  zonal (below)? This is the roadmap's question "may the precipitation layer ship as experimental". (M18)
+### Moisture layers (M18): [M26](milestones/M26.md) before 0.1.0 is published
+- **Decided 2026-12-28:** a milestone on winds that are not purely zonal (M26) comes before 0.1.0. The moisture
+  layers meet the six Earth checks of the M18 brief but are wrong on a continental scale (eastern United States
+  and south-east China are desert; steppe and desert cover 44 % of the land, Earth 30 %). They are two separate
+  layers marked "(exp.)" next to the untouched thermal zone layer. If M26 does not meet its checks, the owner
+  decides again between keeping them as "(exp.)" and hiding them behind a setting. (M18)
 - The misses share one cause, the purely zonal wind. Two candidates, neither tried in code: trade winds and
   westerlies with a meridional component (north-east trades, south-westerlies; a 2D upwind march instead of
   rows), and a seasonal monsoon wind from the model's land-column ITCZ (`monsoonMonthly`). Wider mixing across
@@ -161,9 +160,8 @@ Approvals and product questions that block milestones are in
 - Owner decision: the number fields of the sidebar are native `input type=number`, which the browser formats in
   its own language, not in the UI language: they differ only when `?lang=` overrides the browser. Making them text
   fields would fix it and lose the spin buttons and arrow keys. (M19)
-- Owner decision: the "Karte öffnen" button in the Klima tab opens the Stabilität tab, which reads as if it meant
-  the Karte tab. The English button says "Open stability map" since M20; the German one is unchanged. (M6, M20)
-- Owner decision: the CSV export of the Klima tab is German in both languages. (M20)
+- Decided 2026-12-28: the German button "Karte öffnen" in the Klima tab (it opens the Stabilität tab) becomes
+  "Stabilitätskarte öffnen": [M28](milestones/M28.md). (M6, M20)
 - The German UI writes some numbers with a decimal point (the tropics note of the Azgaar export, "Vollmond
   ≈ 0.25 lx", the custom thresholds); left as is, so that M20 changed no German text. (M20)
 - The German text of the station card names "Moskau, Kairo, Jakutsk", its table shows the English names of
@@ -174,13 +172,10 @@ Approvals and product questions that block milestones are in
   `release:dry` never runs the installer. (M22)
 - `.github/workflows/ci.yml` and `release.yml` have never run on GitHub, and no BRAT install was tried: there is
   no repository yet. (M22)
-- Owner decision: the app and the installer show Electron's default icon; there is none of our own. (M22)
-- Owner decision: `appId` `app.demiurg.desktop` (electron-builder.yml) identifies the installation for later
-  updates; change it now or not at all. (M22)
+- Decided 2026-12-28: the owner supplies a picture for the program icon; [M28](milestones/M28.md) builds it in.
+  Until then the app and the installer show Electron's default icon. (M22)
 - `npm audit` reports 8 findings (1 high, `tar`) in electron-builder's build tools; nothing of them is shipped.
   Look again when electron-builder has a new release. (M22)
-- Owner decision: the portable zip keeps draft and recent files in `%APPDATA%\Demiurg`, not beside the exe
-  (`--user-data-dir` changes it, see INSTALL.md). (M22)
 
 ## 3. No milestone yet
 
@@ -277,7 +272,7 @@ Approvals and product questions that block milestones are in
   0.41 K), its ice edge lies 2 to 4° nearer the equator, and single land bands there are up to 9 K colder in winter.
   The former 365 steps per year were nearer the fine-step result there. Known limit: the criterion
   the owner accepted on 2026-12-27 covers one Earth year and more; only a recalibration would remove it. (M25)
-- **Owner decision, step budget of the guest cycle (M25).** Beyond 40 000 steps (at 1 AU guests from about 31 AU
+- **Decided 2026-12-28: the step budget of the guest cycle goes ([M28](milestones/M28.md)).** Beyond 40 000 steps (at 1 AU guests from about 31 AU
   on) the cycle takes longer steps and gets too cold: at 1 AU 0.2 to 1.3 K globally, at other distances or with
   light guests up to 5 K, and `ring` at 2 AU freezes over falsely. Flagged red above 2 d only; at 1.8 d it is
   already 0.5 K (1 AU) to 2.4 K (0.6 AU). Dropping the budget costs 0.8 to 1.4 s more per run with guests at 60 AU
