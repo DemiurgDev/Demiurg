@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dist-electron/
+dist-plugin/
+# Obsidian writes its state into the test vault; only the two config files are part of the repo
+test-vault/.obsidian/*
+!test-vault/.obsidian/app.json
+!test-vault/.obsidian/community-plugins.json
+*.log
+.shots/
+.cache/
+.claude/settings.local.json
+.claude/worktrees/
+# local, personal agent notes (the path of the owner's vault lives here)
+CLAUDE.local.md
+docs-deny.local.txt

@@ -1,0 +1,1267 @@
+{
+  "about": "Every target the Earth calibration is measured against (CALIBRATION.md). A target is met when |model - value| <= tol; weight 0 means reported, not fitted. Read by scripts/lib/calibration.ts, scripts/calibrate.ts and tests/eichung.test.ts. The entries with source cru are generated: npm run -s targets:cru -- --write.",
+  "convention": "All temperatures are at sea level. The model's columns carry no height; the 2D layer subtracts 6.5 K/km afterwards. Observed land temperatures are therefore reduced to sea level with 6.5 K/km before they become targets. The global mean is the mean of the columns, so it is a sea-level mean too: the observed mean of the real surface (about 14.0 C for 1961-1990, Jones et al. 1999) corresponds to about 15.5 C at sea level: land stands 793 m high on average over 29.1 % of the globe (ETOPO 2022 fixture, ice sheets included), which is 1.5 K at 6.5 K/km.",
+  "sources": {
+    "brief": {
+      "citation": "Target ranges of the original commission for the tool (climate normals in round numbers); see CALIBRATION.md, section 1."
+    },
+    "cru": {
+      "citation": "New, M., Lister, D., Hulme, M. and Makin, I. (2002): A high-resolution data set of surface climate over global land areas. Climate Research 21, 1-25. CRU CL v2.0, station means 1961-1990 on a 10-minute grid.",
+      "url": "https://crudata.uea.ac.uk/cru/data/hrg/tmc/",
+      "licence": "Open Database License; the source must be acknowledged",
+      "derivedBy": "npm run -s targets:cru -- --write (scripts/cru-targets.ts): land of the ETOPO 2022 fixture, without the Greenland ice sheet and without cells above 1000 m, reduced to sea level, cos-latitude mean per 10-degree band; coast and inland are the ends (w = 0, w = 1) of a line fit against the continentality weight"
+    },
+    "jones1999": {
+      "citation": "Jones, P. D., New, M., Parker, D. E., Martin, S. and Rigor, I. G. (1999): Surface air temperature and its changes over the past 150 years. Reviews of Geophysics 37, 173-199: global mean surface air temperature 14.0 C for 1961-1990. Raised by 1.5 K to sea level (land 793 m high on average over 29.1 % of the globe in the ETOPO 2022 fixture, 6.5 K/km)."
+    },
+    "m23": {
+      "citation": "Limit set by the M23 brief (docs/milestones/M23.md)."
+    }
+  },
+  "targets": [
+    {
+      "id": "equator.annual",
+      "label": "annual mean at the equator",
+      "quantity": {
+        "column": "zonal",
+        "stat": "annual",
+        "lat": 0
+      },
+      "value": 27,
+      "tol": 1,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "lat45N.annual",
+      "label": "annual mean at 45 N",
+      "quantity": {
+        "column": "zonal",
+        "stat": "annual",
+        "lat": 45
+      },
+      "value": 10.5,
+      "tol": 2.5,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "lat60N.annual",
+      "label": "annual mean at 60 N (zonal)",
+      "quantity": {
+        "column": "zonal",
+        "stat": "annual",
+        "lat": 60
+      },
+      "value": 2,
+      "tol": 2,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "northPole.sea.annual",
+      "label": "north pole (sea), annual mean",
+      "quantity": {
+        "column": "sea",
+        "stat": "annual",
+        "lat": 90
+      },
+      "value": -17.5,
+      "tol": 2.5,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "inland62N.coldest",
+      "label": "deep inland at 62 N, coldest month",
+      "quantity": {
+        "column": "inland",
+        "stat": "coldest",
+        "lat": 62
+      },
+      "value": -35,
+      "tol": 5,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "inland62N.warmest",
+      "label": "deep inland at 62 N, warmest month",
+      "quantity": {
+        "column": "inland",
+        "stat": "warmest",
+        "lat": 62
+      },
+      "value": 17.5,
+      "tol": 2.5,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "coast50N.coldest",
+      "label": "coast at 50 N, coldest month",
+      "quantity": {
+        "column": "coast",
+        "stat": "coldest",
+        "lat": 50
+      },
+      "value": 2.5,
+      "tol": 2.5,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "coast50N.warmest",
+      "label": "coast at 50 N, warmest month",
+      "quantity": {
+        "column": "coast",
+        "stat": "warmest",
+        "lat": 50
+      },
+      "value": 17,
+      "tol": 2,
+      "weight": 1,
+      "source": "brief"
+    },
+    {
+      "id": "global.annual",
+      "label": "global mean of the columns (sea level)",
+      "quantity": {
+        "column": "global",
+        "stat": "annual"
+      },
+      "value": 14.5,
+      "tol": 1.5,
+      "weight": 1,
+      "source": "brief",
+      "note": "range 13 to 16 C of the commission, written for the real surface (about 14 C); at sea level the observed mean is about 15.5 C, inside the range"
+    },
+    {
+      "id": "global.seaLevel",
+      "label": "global mean of the columns against the observed mean reduced to sea level",
+      "quantity": {
+        "column": "global",
+        "stat": "annual"
+      },
+      "value": 15.5,
+      "tol": 0.5,
+      "weight": 2,
+      "source": "jones1999"
+    },
+    {
+      "id": "earth.margin",
+      "label": "Earth's distance to the snowball threshold, % of sunlight",
+      "quantity": {
+        "column": "global",
+        "stat": "margin"
+      },
+      "value": 4,
+      "tol": 2,
+      "weight": 0,
+      "source": "m23"
+    },
+    {
+      "id": "cru.land.jan.65N",
+      "label": "land column, January, 60 to 70 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": -24.8,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m"
+    },
+    {
+      "id": "cru.inland.jan.65N",
+      "label": "inland column, January, 60 to 70 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": -24.7,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m"
+    },
+    {
+      "id": "cru.coast.jan.65N",
+      "label": "coast column, January, 60 to 70 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": -24.8,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m"
+    },
+    {
+      "id": "cru.land.jul.65N",
+      "label": "land column, July, 60 to 70 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": 14.7,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jul.65N",
+      "label": "inland column, July, 60 to 70 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": 19.9,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m"
+    },
+    {
+      "id": "cru.coast.jul.65N",
+      "label": "coast column, July, 60 to 70 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          60,
+          70
+        ]
+      },
+      "value": 6.9,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "80351 cells, w 0.26..0.85 (mean 0.61), mean height 294 m"
+    },
+    {
+      "id": "cru.land.jan.55N",
+      "label": "land column, January, 50 to 60 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": -15.4,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.inland.jan.55N",
+      "label": "inland column, January, 50 to 60 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": -26,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.coast.jan.55N",
+      "label": "coast column, January, 50 to 60 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": -1.3,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.land.jul.55N",
+      "label": "land column, July, 50 to 60 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": 18.8,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.inland.jul.55N",
+      "label": "inland column, July, 50 to 60 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": 21.9,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.coast.jul.55N",
+      "label": "coast column, July, 50 to 60 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          50,
+          60
+        ]
+      },
+      "value": 14.8,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "65456 cells, w 0.17..0.89 (mean 0.57), mean height 329 m"
+    },
+    {
+      "id": "cru.land.jan.45N",
+      "label": "land column, January, 40 to 50 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": -6,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m"
+    },
+    {
+      "id": "cru.inland.jan.45N",
+      "label": "inland column, January, 40 to 50 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": -18,
+      "tol": 3,
+      "weight": 1,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m"
+    },
+    {
+      "id": "cru.coast.jan.45N",
+      "label": "coast column, January, 40 to 50 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": 8.2,
+      "tol": 3,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.land.jul.45N",
+      "label": "land column, July, 40 to 50 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": 24,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m"
+    },
+    {
+      "id": "cru.inland.jul.45N",
+      "label": "inland column, July, 40 to 50 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": 24.2,
+      "tol": 3,
+      "weight": 1,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m"
+    },
+    {
+      "id": "cru.coast.jul.45N",
+      "label": "coast column, July, 40 to 50 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          40,
+          50
+        ]
+      },
+      "value": 23.7,
+      "tol": 3,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "46553 cells, w 0.11..0.90 (mean 0.54), mean height 378 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.land.jan.35N",
+      "label": "land column, January, 30 to 40 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 7.7,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jan.35N",
+      "label": "inland column, January, 30 to 40 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 2.1,
+      "tol": 3,
+      "weight": 1,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m"
+    },
+    {
+      "id": "cru.coast.jan.35N",
+      "label": "coast column, January, 30 to 40 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 13.1,
+      "tol": 3,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m"
+    },
+    {
+      "id": "cru.land.jul.35N",
+      "label": "land column, July, 30 to 40 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 30.1,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jul.35N",
+      "label": "inland column, July, 30 to 40 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 30.4,
+      "tol": 3,
+      "weight": 1,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.coast.jul.35N",
+      "label": "coast column, July, 30 to 40 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          30,
+          40
+        ]
+      },
+      "value": 29.9,
+      "tol": 3,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "29195 cells, w 0.13..0.83 (mean 0.49), mean height 361 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.land.jan.25N",
+      "label": "land column, January, 20 to 30 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 17.1,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jan.25N",
+      "label": "inland column, January, 20 to 30 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 17.7,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m"
+    },
+    {
+      "id": "cru.coast.jan.25N",
+      "label": "coast column, January, 20 to 30 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 16.2,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m"
+    },
+    {
+      "id": "cru.land.jul.25N",
+      "label": "land column, July, 20 to 30 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 33.3,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jul.25N",
+      "label": "inland column, July, 20 to 30 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 36.4,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m"
+    },
+    {
+      "id": "cru.coast.jul.25N",
+      "label": "coast column, July, 20 to 30 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          20,
+          30
+        ]
+      },
+      "value": 28.9,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "39477 cells, w 0.14..0.85 (mean 0.59), mean height 379 m"
+    },
+    {
+      "id": "cru.land.jan.15N",
+      "label": "land column, January, 10 to 20 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 24.7,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jan.15N",
+      "label": "inland column, January, 10 to 20 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 24.4,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m"
+    },
+    {
+      "id": "cru.coast.jan.15N",
+      "label": "coast column, January, 10 to 20 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 25,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m"
+    },
+    {
+      "id": "cru.land.jul.15N",
+      "label": "land column, July, 10 to 20 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 31.6,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jul.15N",
+      "label": "inland column, July, 10 to 20 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 33.3,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m"
+    },
+    {
+      "id": "cru.coast.jul.15N",
+      "label": "coast column, July, 10 to 20 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          10,
+          20
+        ]
+      },
+      "value": 30,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "30975 cells, w 0.05..0.88 (mean 0.49), mean height 384 m"
+    },
+    {
+      "id": "cru.land.jan.5N",
+      "label": "land column, January, 0 to 10 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 28,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.inland.jan.5N",
+      "label": "inland column, January, 0 to 10 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 28.4,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.coast.jan.5N",
+      "label": "coast column, January, 0 to 10 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 27.7,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.land.jul.5N",
+      "label": "land column, July, 0 to 10 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 27.6,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.inland.jul.5N",
+      "label": "inland column, July, 0 to 10 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 26.8,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.coast.jul.5N",
+      "label": "coast column, July, 0 to 10 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          0,
+          10
+        ]
+      },
+      "value": 28.1,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25679 cells, w 0.05..0.79 (mean 0.43), mean height 364 m"
+    },
+    {
+      "id": "cru.land.jan.5S",
+      "label": "land column, January, -10 to 0 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 27.6,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.inland.jan.5S",
+      "label": "inland column, January, -10 to 0 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 26.9,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.coast.jan.5S",
+      "label": "coast column, January, -10 to 0 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 28.1,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.land.jul.5S",
+      "label": "land column, July, -10 to 0 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 26.6,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.inland.jul.5S",
+      "label": "inland column, July, -10 to 0 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 25.8,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.coast.jul.5S",
+      "label": "coast column, July, -10 to 0 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          -10,
+          0
+        ]
+      },
+      "value": 27.1,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "25738 cells, w 0.05..0.74 (mean 0.40), mean height 288 m"
+    },
+    {
+      "id": "cru.land.jan.15S",
+      "label": "land column, January, -20 to -10 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 29,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m"
+    },
+    {
+      "id": "cru.inland.jan.15S",
+      "label": "inland column, January, -20 to -10 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 28.5,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m"
+    },
+    {
+      "id": "cru.coast.jan.15S",
+      "label": "coast column, January, -20 to -10 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 29.2,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m"
+    },
+    {
+      "id": "cru.land.jul.15S",
+      "label": "land column, July, -20 to -10 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 23.8,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jul.15S",
+      "label": "inland column, July, -20 to -10 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 25.1,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m"
+    },
+    {
+      "id": "cru.coast.jul.15S",
+      "label": "coast column, July, -20 to -10 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          -20,
+          -10
+        ]
+      },
+      "value": 23.2,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "20151 cells, w 0.04..0.65 (mean 0.33), mean height 396 m"
+    },
+    {
+      "id": "cru.land.jan.25S",
+      "label": "land column, January, -30 to -20 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 30.1,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.inland.jan.25S",
+      "label": "inland column, January, -30 to -20 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jan",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 36.5,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m"
+    },
+    {
+      "id": "cru.coast.jan.25S",
+      "label": "coast column, January, -30 to -20 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jan",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 26.7,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m"
+    },
+    {
+      "id": "cru.land.jul.25S",
+      "label": "land column, July, -30 to -20 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 17.3,
+      "tol": 2,
+      "weight": 0.5,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m"
+    },
+    {
+      "id": "cru.inland.jul.25S",
+      "label": "inland column, July, -30 to -20 degrees",
+      "quantity": {
+        "column": "inland",
+        "stat": "jul",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 15.1,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m"
+    },
+    {
+      "id": "cru.coast.jul.25S",
+      "label": "coast column, July, -30 to -20 degrees",
+      "quantity": {
+        "column": "coast",
+        "stat": "jul",
+        "band": [
+          -30,
+          -20
+        ]
+      },
+      "value": 18.6,
+      "tol": 3,
+      "weight": 0,
+      "source": "cru",
+      "note": "23754 cells, w 0.08..0.61 (mean 0.35), mean height 378 m"
+    },
+    {
+      "id": "cru.land.jan.35S",
+      "label": "land column, January, -40 to -30 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          -40,
+          -30
+        ]
+      },
+      "value": 25.1,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "12694 cells, w 0.05..0.38 (mean 0.24), mean height 267 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.land.jul.35S",
+      "label": "land column, July, -40 to -30 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          -40,
+          -30
+        ]
+      },
+      "value": 11.6,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "12694 cells, w 0.05..0.38 (mean 0.24), mean height 267 m"
+    },
+    {
+      "id": "cru.land.jan.45S",
+      "label": "land column, January, -50 to -40 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jan",
+        "band": [
+          -50,
+          -40
+        ]
+      },
+      "value": 18.3,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "3317 cells, w 0.01..0.20 (mean 0.09), mean height 447 m",
+      "expect": "missed"
+    },
+    {
+      "id": "cru.land.jul.45S",
+      "label": "land column, July, -50 to -40 degrees",
+      "quantity": {
+        "column": "land",
+        "stat": "jul",
+        "band": [
+          -50,
+          -40
+        ]
+      },
+      "value": 6.5,
+      "tol": 2,
+      "weight": 1,
+      "source": "cru",
+      "note": "3317 cells, w 0.01..0.20 (mean 0.09), mean height 447 m"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Demiurg</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <h1>Demiurg</h1>
+          <span class="sub">1D-Energiebilanzmodell mit Jahresgang · zonale Mittel; von der Karte zählt der Landanteil je Breite</span>
+        </div>
+        <div class="presets" id="presets"></div>
+        <div class="docbar" id="docbar"></div>
+        <div class="status" id="status" aria-live="polite"></div>
+      </header>
+      <aside class="sidebar" id="sidebar"></aside>
+      <main class="main">
+        <div class="mainnav">
+          <nav class="steps" id="steps"></nav>
+          <nav class="tabs" id="tabs" role="tablist"></nav>
+        </div>
+        <div class="banner" id="docnote" aria-live="polite"></div>
+        <div class="banner" id="banner"></div>
+        <section class="view" id="view"></section>
+      </main>
+    </div>
+    <div class="tooltip" id="tooltip" role="tooltip"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

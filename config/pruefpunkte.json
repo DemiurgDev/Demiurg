@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "hinweis": "Beispiel-Prüfpunkte. Säulen: meer, land (zonales Landmittel), kueste, binnen. Bereiche in °C. feuchte/nichtFeuchte: immerfeucht, wechselfeucht, trocken, feucht, polar. Mehrere Säulen = eine davon muss passen.",
+  "pruefpunkte": [
+    {
+      "id": "riffe",
+      "name": "Korallenriffe",
+      "herkunft": "Warme Flachmeere",
+      "kriterium": "Meer, kältester Monat ≥ 20 °C",
+      "saeulen": ["meer"],
+      "kaeltesterMonat": { "min": 20 }
+    },
+    {
+      "id": "regenwald",
+      "name": "Tropischer Regenwald",
+      "herkunft": "Immerwarm und immerfeucht",
+      "kriterium": "Küste oder Binnenland, kältester Monat ≥ 18 °C und immerfeucht",
+      "saeulen": ["kueste", "binnen"],
+      "kaeltesterMonat": { "min": 18 },
+      "feuchte": ["immerfeucht"]
+    },
+    {
+      "id": "reis",
+      "name": "Nassreisanbau",
+      "herkunft": "Langer warmer Sommer ohne Trockenheit",
+      "kriterium": "≥ 4 Monate über 20 °C, kältester Monat ≥ 0 °C, nicht im Trockengürtel",
+      "saeulen": ["kueste", "binnen"],
+      "monateUeber": { "grad": 20, "min": 4 },
+      "kaeltesterMonat": { "min": 0 },
+      "nichtFeuchte": ["trocken"]
+    },
+    {
+      "id": "mischwald",
+      "name": "Laubwald mit vier Jahreszeiten",
+      "herkunft": "Gemäßigte Breiten",
+      "kriterium": "kältester Monat −8 bis +5 °C, wärmster 16–24 °C, nicht im Trockengürtel",
+      "saeulen": ["kueste", "binnen"],
+      "kaeltesterMonat": { "min": -8, "max": 5 },
+      "waermsterMonat": { "min": 16, "max": 24 },
+      "nichtFeuchte": ["trocken"]
+    },
+    {
+      "id": "wueste",
+      "name": "Heiße Wüste",
+      "herkunft": "Subtropisches Binnenland",
+      "kriterium": "Binnenland im Trockengürtel, wärmster Monat ≥ 30 °C",
+      "saeulen": ["binnen"],
+      "feuchte": ["trocken"],
+      "waermsterMonat": { "min": 30 }
+    },
+    {
+      "id": "polarkueste",
+      "name": "Eisfjorde",
+      "herkunft": "Polare Küsten",
+      "kriterium": "Küste, kältester Monat ≤ −8 °C, wärmster ≤ 10 °C",
+      "saeulen": ["kueste"],
+      "kaeltesterMonat": { "max": -8 },
+      "waermsterMonat": { "max": 10 }
+    },
+    {
+      "id": "kontinental",
+      "name": "Strenge Binnenwinter",
+      "herkunft": "Kontinentales Klima",
+      "kriterium": "Binnenland, kältester Monat ≤ −20 °C",
+      "saeulen": ["binnen"],
+      "kaeltesterMonat": { "max": -20 }
+    },
+    {
+      "id": "gaststern",
+      "name": "Gaststern am Winterhimmel",
+      "herkunft": "Gaststerne",
+      "kriterium": "Gaststern steht im hellsten Jahr in der Winternacht ≥ 30° hoch",
+      "spezial": "gaststernWinter",
+      "minHoeheGrad": 30
+    },
+    {
+      "id": "ringwinter",
+      "name": "Ringwinter",
+      "herkunft": "Ringschatten",
+      "kriterium": "Einstrahlungsverlust durch den Ring im Winterhalbjahr ≥ 25 %",
+      "spezial": "ringwinter",
+      "minVerlust": 0.25
+    },
+    {
+      "id": "polarnacht",
+      "name": "Polarnacht",
+      "herkunft": "–",
+      "kriterium": "Breiten mit Polarnacht, Dauer in Tagen",
+      "spezial": "polarnacht",
+      "minTage": 1
+    }
+  ]
+}

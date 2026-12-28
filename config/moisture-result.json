@@ -1,0 +1,404 @@
+{
+  "generatedBy": "npm run -s sim -- moisture --world tests/fixtures/earth.world --write",
+  "earthDryShare": 0.302,
+  "world": "tests/fixtures/earth.world",
+  "oceanShare": 0.709,
+  "options": {
+    "seaKm": 1000,
+    "landKm": 3000,
+    "vapourScaleM": 2000,
+    "upliftKm": 600,
+    "beltBlendDeg": 5,
+    "mixDeg": 3,
+    "dryFloor": 0.3,
+    "convergentShare": 0.5
+  },
+  "rows": [
+    {
+      "id": "sahara",
+      "name": "Sahara",
+      "lat": [
+        18,
+        28
+      ],
+      "lon": [
+        0,
+        25
+      ],
+      "expect": "dry",
+      "koeppen": "BWh",
+      "brief": true,
+      "status": "met",
+      "landCells": 4000,
+      "index": 0.074,
+      "march": 0.158,
+      "desert": 0.999,
+      "steppe": 0.001,
+      "found": "dry",
+      "ok": true
+    },
+    {
+      "id": "arabia",
+      "name": "Arabia (Rub' al Khali)",
+      "lat": [
+        18,
+        26
+      ],
+      "lon": [
+        44,
+        54
+      ],
+      "expect": "dry",
+      "koeppen": "BWh",
+      "brief": true,
+      "status": "met",
+      "landCells": 1195,
+      "index": 0.156,
+      "march": 0.456,
+      "desert": 0.215,
+      "steppe": 0.784,
+      "found": "dry",
+      "ok": true
+    },
+    {
+      "id": "australia",
+      "name": "Central Australia",
+      "lat": [
+        -28,
+        -22
+      ],
+      "lon": [
+        125,
+        138
+      ],
+      "expect": "dry",
+      "koeppen": "BWh",
+      "brief": true,
+      "status": "met",
+      "landCells": 1246,
+      "index": 0.101,
+      "march": 0.311,
+      "desert": 0.998,
+      "steppe": 0.002,
+      "found": "dry",
+      "ok": true
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon basin",
+      "lat": [
+        -8,
+        0
+      ],
+      "lon": [
+        -70,
+        -55
+      ],
+      "expect": "wet",
+      "koeppen": "Af/Am",
+      "brief": true,
+      "status": "met",
+      "landCells": 1920,
+      "index": 0.507,
+      "march": 0.274,
+      "desert": 0,
+      "steppe": 0,
+      "found": "wet",
+      "ok": true
+    },
+    {
+      "id": "congo",
+      "name": "Congo basin",
+      "lat": [
+        -4,
+        3
+      ],
+      "lon": [
+        16,
+        27
+      ],
+      "expect": "wet",
+      "koeppen": "Af/Aw",
+      "brief": true,
+      "status": "met",
+      "landCells": 1232,
+      "index": 0.482,
+      "march": 0.088,
+      "desert": 0,
+      "steppe": 0,
+      "found": "wet",
+      "ok": true
+    },
+    {
+      "id": "westeurope",
+      "name": "Western Europe",
+      "lat": [
+        46,
+        53
+      ],
+      "lon": [
+        -2,
+        12
+      ],
+      "expect": "wet",
+      "koeppen": "Cfb",
+      "brief": true,
+      "status": "met",
+      "landCells": 1383,
+      "index": 0.656,
+      "march": 0.656,
+      "desert": 0,
+      "steppe": 0,
+      "found": "wet",
+      "ok": true
+    },
+    {
+      "id": "atacama",
+      "name": "Atacama",
+      "lat": [
+        -26,
+        -20
+      ],
+      "lon": [
+        -70.5,
+        -69
+      ],
+      "expect": "dry",
+      "koeppen": "BWk",
+      "brief": true,
+      "status": "met",
+      "note": "The brief expected a miss. The model has it dry, but not for Earth's reason: the easterly trade wind reaches the coast after 2000 to 3000 km of land inside the dry belt (still 85 % desert with the orography switched off); the Andes only lower the index further. The cold Humboldt current is not modelled.",
+      "landCells": 131,
+      "index": 0.034,
+      "march": 0.054,
+      "desert": 0.879,
+      "steppe": 0,
+      "found": "dry",
+      "ok": true
+    },
+    {
+      "id": "india-west",
+      "name": "India, west coast (monsoon)",
+      "lat": [
+        10,
+        19
+      ],
+      "lon": [
+        73,
+        75.5
+      ],
+      "expect": "wet",
+      "koeppen": "Am",
+      "brief": true,
+      "status": "missed",
+      "note": "The summer monsoon, a south-westerly wind from the sea, is not modelled: the model's wind is easterly all year, so the coast lies downwind of India (61 % steppe also with the orography switched off).",
+      "landCells": 181,
+      "index": 0.219,
+      "march": 0.459,
+      "desert": 0,
+      "steppe": 0.754,
+      "found": "dry",
+      "ok": false
+    },
+    {
+      "id": "patagonia",
+      "name": "Patagonia east of the Andes",
+      "lat": [
+        -48,
+        -40
+      ],
+      "lon": [
+        -70,
+        -66
+      ],
+      "expect": "dry",
+      "koeppen": "BSk/BWk",
+      "brief": false,
+      "status": "missed",
+      "note": "The rain shadow is there (march 0.26 against about 0.8 at the Chilean coast), but the index stays just above the steppe limit of 0.25 in over half of the box.",
+      "landCells": 474,
+      "index": 0.26,
+      "march": 0.264,
+      "desert": 0,
+      "steppe": 0.453,
+      "found": "mixed",
+      "ok": false
+    },
+    {
+      "id": "kazakhstan",
+      "name": "Kazakh steppe and deserts",
+      "lat": [
+        44,
+        49
+      ],
+      "lon": [
+        58,
+        75
+      ],
+      "expect": "dry",
+      "koeppen": "BSk/BWk",
+      "brief": false,
+      "status": "missed",
+      "note": "Index 0.29, just above the steppe limit of 0.25: on the model's straight westerly path the Black Sea and the Caspian Sea refill the air.",
+      "landCells": 1360,
+      "index": 0.289,
+      "march": 0.289,
+      "desert": 0,
+      "steppe": 0.053,
+      "found": "wet",
+      "ok": false
+    },
+    {
+      "id": "siberia",
+      "name": "Central Siberian taiga",
+      "lat": [
+        58,
+        64
+      ],
+      "lon": [
+        90,
+        110
+      ],
+      "expect": "wet",
+      "koeppen": "Dfc",
+      "brief": false,
+      "status": "met",
+      "landCells": 1920,
+      "index": 0.121,
+      "march": 0.121,
+      "desert": 0,
+      "steppe": 0,
+      "found": "wet",
+      "ok": true
+    },
+    {
+      "id": "somalia",
+      "name": "Horn of Africa",
+      "lat": [
+        2,
+        9
+      ],
+      "lon": [
+        43,
+        48
+      ],
+      "expect": "dry",
+      "koeppen": "BSh/BWh",
+      "brief": false,
+      "status": "missed",
+      "note": "The model's easterly wind makes this a windward coast inside the rain belt. On Earth the monsoon winds blow along the coast and diverge; no meridional or seasonal wind is modelled.",
+      "landCells": 514,
+      "index": 0.686,
+      "march": 0.766,
+      "desert": 0,
+      "steppe": 0,
+      "found": "wet",
+      "ok": false
+    },
+    {
+      "id": "useast",
+      "name": "Eastern United States",
+      "lat": [
+        33,
+        40
+      ],
+      "lon": [
+        -88,
+        -78
+      ],
+      "expect": "wet",
+      "koeppen": "Cfa",
+      "brief": false,
+      "status": "missed",
+      "note": "Under purely zonal westerlies the air has crossed the whole continent; the Rocky Mountains only turn steppe into desert (all steppe with the orography switched off). On Earth the rain comes from the Gulf of Mexico and the Atlantic with southerly winds, which are not modelled.",
+      "landCells": 1104,
+      "index": 0.042,
+      "march": 0.08,
+      "desert": 1,
+      "steppe": 0,
+      "found": "dry",
+      "ok": false
+    },
+    {
+      "id": "sechina",
+      "name": "South-east China",
+      "lat": [
+        24,
+        32
+      ],
+      "lon": [
+        110,
+        120
+      ],
+      "expect": "wet",
+      "koeppen": "Cfa",
+      "brief": false,
+      "status": "missed",
+      "note": "As the eastern United States: downwind of the whole of Asia under zonal winds (still dry with the orography switched off); on Earth the summer monsoon brings the rain.",
+      "landCells": 1239,
+      "index": 0.092,
+      "march": 0.29,
+      "desert": 0.823,
+      "steppe": 0.177,
+      "found": "dry",
+      "ok": false
+    },
+    {
+      "id": "queensland",
+      "name": "Queensland coast",
+      "lat": [
+        -27,
+        -20
+      ],
+      "lon": [
+        148,
+        153.5
+      ],
+      "expect": "wet",
+      "koeppen": "Cfa/Aw",
+      "brief": false,
+      "status": "missed",
+      "note": "A windward coast inside the dry belt reaches at most the belt factor 0.3; with a march of 0.75 the index is 0.23, just below the steppe limit of 0.25. The box also holds the truly semi-arid inland west of the Great Dividing Range.",
+      "landCells": 347,
+      "index": 0.228,
+      "march": 0.752,
+      "desert": 0,
+      "steppe": 0.651,
+      "found": "dry",
+      "ok": false
+    },
+    {
+      "id": "greatbasin",
+      "name": "Great Basin",
+      "lat": [
+        37,
+        42
+      ],
+      "lon": [
+        -119,
+        -113
+      ],
+      "expect": "dry",
+      "koeppen": "BSk/BWk",
+      "brief": false,
+      "status": "met",
+      "landCells": 480,
+      "index": 0.183,
+      "march": 0.221,
+      "desert": 0.109,
+      "steppe": 0.465,
+      "found": "dry",
+      "ok": true
+    }
+  ],
+  "zoneShare": [
+    0.095,
+    0.114,
+    0.135,
+    0.056,
+    0.156,
+    0.17,
+    0.273
+  ],
+  "dryShare": 0.443
+}

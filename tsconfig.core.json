@@ -1,0 +1,22 @@
+// Pure-core typecheck: src/model, src/world, src/map, src/climate2d compile without DOM and without Node types.
+// The only host global is `performance` (types/core-env.d.ts). noResolve closes the program: an import that
+// leaves these directories (other than config/*.json) is an error at the import line. moduleDetection "force"
+// keeps a file without import/export from declaring globals for all the others.
+// A package that a pure directory may import needs its type file in "include": the file that the package's
+// "import" condition names (fflate for src/world; a path that does not exist is ignored).
+// scripts/check.mjs (step typecheck) also checks the file list of this program: only the ES2022 libs and the
+// files listed here, so that a `/// <reference lib="dom" />` cannot switch the DOM back on.
+// Part of `npm run typecheck` and of `npm run check`.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": [],
+    "noResolve": true,
+    "moduleDetection": "force"
+  },
+  "include": [
+    "src/model", "src/world", "src/map", "src/climate2d", "config/*.json", "types/core-env.d.ts",
+    "node_modules/fflate/esm/browser.d.ts"
+  ]
+}
