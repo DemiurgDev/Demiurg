@@ -109,6 +109,10 @@ Approvals and product questions that block milestones are in
 - The wind slope (0.5) decides India's west coast: wet at 0.15 to 0.25, but then Kazakhstan is missed and south-east
   China drier (at 0.1 and below Arabia is no longer dry either). A slope per wind (trades, westerlies) from a source would settle it. (M26)
 - Central Australia's mean index is 0.201, over the bound of 0.2 of the M18 test; it stands there as `test.fails`. (M26)
+- Seen in the zone picture of the Earth (`sim -- moisture --shot`), in no region box: the interior of Canada at
+  50 to 58° N is desert, and the Sahara is mostly steppe (22 % desert). (M26 review)
+- The zone picture shows vertical stripes a few cells wide in North Africa, the United States and China (the
+  first-order upwind scheme behind single high cells). (M26 review)
 - The moisture layers are annual means. `moistureField(m, period)` gives the index per model month (tested), but no
   layer shows it and the zone rule has no seasonal class. (M18)
 - The climate cache of the world file does not hold what the moisture needs beyond the wind belts (ITCZ per
@@ -171,6 +175,10 @@ Approvals and product questions that block milestones are in
   no repository yet. (M22)
 - Decided 2026-12-28: the owner supplies a picture for the program icon; [M28](milestones/M28.md) builds it in.
   Until then the app and the installer show Electron's default icon. (M22)
+- The `fine` smoke page fails now and then on the frame limit of the sea-level drag: a frame of 36.4 ms against
+  33 ms in 2 of 8 whole smoke runs after M26, 0 of 4 on the commit before it, 0 of 4 with the page alone. No cause
+  found (the drag computes no moisture); the limit lies between two and three frames of 12.1 ms, so one lost frame
+  breaks it. M28 needs `release:dry` green twice in a row. (M26 review, 2026-12-28)
 - `npm audit` reports 8 findings (1 high, `tar`) in electron-builder's build tools; nothing of them is shipped.
   Look again when electron-builder has a new release. (M22)
 
