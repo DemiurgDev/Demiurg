@@ -145,7 +145,7 @@ format.ts 13L - Locale number formatting.
 uses: i18n/t
 fn fmtNum(v: number, decimals = 1): string
 fn fmtFixed(v: number, decimals: number): string
-t.ts 56L - i18n core. Contract: gettext style.
+t.ts 57L - i18n core. Contract: gettext style.
 uses: i18n/en
 fn resolveLang(search: string, navLang: string | undefined, stored?: string | null): Lang
 fn getLang(): Lang

@@ -161,10 +161,9 @@ Approvals and product questions that block milestones are in
   `config/stations-result.json`. (M20)
 
 ### Before 0.1.0 is published (M22)
-- By hand, once: run the installer, double-click a `.world` file, look at SmartScreen's warning, uninstall.
-  `release:dry` never runs the installer. (M22)
-- `.github/workflows/ci.yml` and `release.yml` have never run on GitHub, and no BRAT install was tried: there is
-  no repository yet. (M22)
+- `.github/workflows/ci.yml` ran once on GitHub (2026-12-29) and failed in its test step on the runner's English
+  system language (fixed in `src/i18n/t.ts`); its build and both smoke steps have never run there. `release.yml`
+  has never run, and no BRAT install was tried. (M22)
 - The language switch reloads the page, so like any reload it closes a new world that was never edited (the grid chosen
   in "Neu" goes with it) and a read-only file of a newer version. (M28 review)
 - The `fine` smoke page fails now and then on the frame limit of the sea-level drag: a frame of 36.4 ms against

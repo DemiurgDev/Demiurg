@@ -32,7 +32,8 @@ function storedLang(): string | null {
 
 let lang: Lang = resolveLang(
   typeof location !== 'undefined' ? location.search : '',
-  typeof navigator !== 'undefined' ? navigator.language : undefined,
+  // only in a page: Node has a navigator too, and tests and tools speak German until setLang, whatever the system's language
+  typeof location !== 'undefined' ? navigator.language : undefined,
   storedLang(),
 );
 
