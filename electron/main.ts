@@ -9,7 +9,7 @@
 // Not captured: no prompt on closing with unsaved changes (the draft keeps them), no menu.
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, type IpcMainInvokeEvent } from 'electron';
 import { join, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { worldFileArg } from './files';
 import { createHost } from './host';
 import { createRecent } from './recent';
@@ -40,17 +40,27 @@ function allowed(url: string): boolean {
   if (/^(data|blob|devtools):/i.test(url)) return true;
   if (!/^file:/i.test(url)) return false;
   try {
-    const p = resolve(fileURLToPath(url.split(/[?#]/)[0]));
-    const k = (s: string): string => (process.platform === 'win32' ? s.toLowerCase() : s);
-    return k(p).startsWith(k(resolve(DIST) + sep));
+    return urlPath(url).startsWith(key(resolve(DIST) + sep));
+  } catch {
+    return false;
+  }
+}
+
+const key = (s: string): string => (process.platform === 'win32' ? s.toLowerCase() : s);
+/** The file a file: URL names, as a comparable path; throws on any other URL. */
+const urlPath = (url: string): string => key(resolve(fileURLToPath(url.split(/[?#]/)[0])));
+
+/** The app's own page, whatever its query. Paths are compared, not URL texts: Node writes "~" as %7E, Chromium does not. */
+function isIndex(url: string | undefined): boolean {
+  try {
+    return url !== undefined && urlPath(url) === key(resolve(INDEX));
   } catch {
     return false;
   }
 }
 
 function fromOurPage(e: IpcMainInvokeEvent): void {
-  if (!win || e.sender !== win.webContents || e.senderFrame?.url.split(/[?#]/)[0] !== pathToFileURL(INDEX).href)
-    throw new Error('IPC from an unknown page');
+  if (!win || e.sender !== win.webContents || !isIndex(e.senderFrame?.url)) throw new Error('IPC from an unknown page');
 }
 
 function createWindow(): void {
@@ -73,7 +83,7 @@ function createWindow(): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   // the only navigation is the page loading itself again (the language switch)
   win.webContents.on('will-navigate', (e) => {
-    if (e.url.split(/[?#]/)[0] !== pathToFileURL(INDEX).href) e.preventDefault();
+    if (!isIndex(e.url)) e.preventDefault();
   });
   win.on('closed', () => (win = null));
   void win.loadFile(INDEX);

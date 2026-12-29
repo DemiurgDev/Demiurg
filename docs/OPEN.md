@@ -165,7 +165,10 @@ Approvals and product questions that block milestones are in
   system language (fixed in `src/i18n/t.ts`), and a second time in the browser smoke test: the runner draws in
   software, a frame of the sea-level drag took 125 ms (limit 33). With `CI` set, the `fine` page now prints its two
   times and does not assert them (`scripts/lib/smoke-fine.mjs`); the third run was green in every step.
-  `release.yml` has never run, and no BRAT install was tried. (M22)
+  `release.yml` ran once on the tag `0.1.0` and failed in the test of the packaged app: the runner's temp folder is
+  a short path (`RUNNER~1`), Node writes "~" as `%7E` in a file URL and Chromium does not, so the shell took its own
+  page for a foreign one and opened no file (fixed in `electron/main.ts`: paths are compared; the test's temp folder
+  now holds a "~"). No draft release exists yet, and no BRAT install was tried. (M22)
 - The language switch reloads the page, so like any reload it closes a new world that was never edited (the grid chosen
   in "Neu" goes with it) and a read-only file of a newer version. (M28 review)
 - The `fine` smoke page fails now and then on the frame limit of the sea-level drag: a frame of 36.4 ms against

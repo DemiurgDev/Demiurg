@@ -731,7 +731,7 @@ uses: electron/files, electron/recent, io/electron
 fn createHost(dialogs: Dialogs, list: Recent = createRecent(null)): Host
 iface: Dialogs{2} Host{9}
 const: NOT_GRANTED
-main.ts 113L - Electron main process: one window around the unchanged single-file web build (dist/index.html over file://).
+main.ts 123L - Electron main process: one window around the unchanged single-file web build (dist/index.html over file://).
 uses: electron/files, electron/host, electron/recent
 preload.ts 21L - Preload script of the desktop shell: puts the DesktopBridge (src/io/electron.ts) on the page as window.demiurgDesktop.
 uses: io/electron

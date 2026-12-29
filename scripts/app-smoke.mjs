@@ -89,7 +89,8 @@ async function main() {
     return { raster: fnv(new Uint8Array(d.elevation.buffer, d.elevation.byteOffset, d.elevation.byteLength), d.seaLevelM), input: worldInputHash(d) };
   };
 
-  const tmp = mkdtempSync(join(tmpdir(), 'demiurg-app-'));
+  // "~" as in a short Windows path (RUNNER~1 on GitHub): Node writes it %7E in a file URL, Chromium does not
+  const tmp = mkdtempSync(join(tmpdir(), 'demiurg~app-'));
   const udd = join(tmp, 'user-data'), work = join(tmp, 'work');
   mkdirSync(udd);
   mkdirSync(work);
