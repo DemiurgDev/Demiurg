@@ -164,7 +164,7 @@ Approvals and product questions that block milestones are in
 - `.github/workflows/ci.yml` ran once on GitHub (2026-12-29) and failed in its test step on the runner's English
   system language (fixed in `src/i18n/t.ts`), and a second time in the browser smoke test: the runner draws in
   software, a frame of the sea-level drag took 125 ms (limit 33). With `CI` set, the `fine` page now prints its two
-  times and does not assert them (`scripts/lib/smoke-fine.mjs`). The desktop smoke step has never run there.
+  times and does not assert them (`scripts/lib/smoke-fine.mjs`); the third run was green in every step.
   `release.yml` has never run, and no BRAT install was tried. (M22)
 - The language switch reloads the page, so like any reload it closes a new world that was never edited (the grid chosen
   in "Neu" goes with it) and a read-only file of a newer version. (M28 review)
