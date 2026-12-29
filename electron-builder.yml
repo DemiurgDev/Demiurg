@@ -34,6 +34,8 @@ fileAssociations:
     description: Demiurg world
     role: Editor
 win:
+  # rendered from electron/icon.svg on a tile of its own background colour; exe, window, installer and .world files show it
+  icon: electron/icon.png
   target:
     - target: nsis
       arch: [x64]

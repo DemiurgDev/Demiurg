@@ -3,7 +3,7 @@
 // Contract: writes only release/ (emptied first), dist/, dist-electron/ and dist-plugin/. Asserted: one version
 // (package.json, both manifests, versions.json, the packaged app, the tag when given); exactly the expected files,
 // each within a size range; no world but the example Earth, neither as a file in the packages nor embedded in a
-// bundle; no path of this machine in the built code; the licence notices in the HTML file and main.js; both
+// bundle; no path of this machine in the built code; the exe carries the icon made from electron/icon.png; the licence notices in the HTML file and main.js; both
 // workflow files parse and run typecheck, test, build and smoke; SHA256SUMS.txt fits. The HTML file passes the
 // browser smoke test over file:// before the packages are built (it asserts frame times, which fail on a machine
 // busy with fresh packages), and the packaged app, which must hold that same page, passes the desktop test at the
@@ -119,6 +119,15 @@ function assertArtifacts(version) {
   check(JSON.parse(asar.get('package.json').toString('utf8')).version === version, 'the packaged app has another version');
   // the smoke test ran on the HTML file before the packages were built: the app must hold that very page
   check(asar.get('dist/index.html').equals(read('release', 'artifacts', `demiurg-${version}.html`)), 'the packaged app holds another page than the HTML file');
+
+  // the icon: electron-builder turns electron/icon.png into an .ico and writes its images into the exe as they are
+  const png = read('electron', 'icon.png');
+  check(png.readUInt32BE(16) >= 256 && png.readUInt32BE(16) === png.readUInt32BE(20), `electron/icon.png is ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)}, wanted a square of 256 or more`);
+  const ico = readFileSync(join(build, '.icon-ico', 'icon.ico'));
+  const images = Array.from({ length: ico.readUInt16LE(4) }, (_, k) => ico.subarray(ico.readUInt32LE(18 + 16 * k), ico.readUInt32LE(18 + 16 * k) + ico.readUInt32LE(14 + 16 * k)));
+  const largest = images.reduce((a, b) => (b.length > a.length ? b : a));
+  check(readFileSync(join(unpacked, 'Demiurg.exe')).includes(largest), 'Demiurg.exe does not carry the icon of electron/icon.png');
+  check(!read('node_modules', 'electron', 'dist', 'electron.exe').includes(largest), 'the icon test proves nothing: Electron\'s own exe holds the same image');
 
   // no world besides the example: not as a file, not embedded (a .world is a zip: "PK…" is "UEsDB" in base64)
   const zip = zipNames(readFileSync(join(art, `Demiurg-${version}-win-x64-portable.zip`)));

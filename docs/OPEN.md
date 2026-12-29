@@ -16,10 +16,6 @@ Approvals and product questions that block milestones are in
 
 - **Before the first push:** `npm run -s docs` can only refuse vault note names that once appeared in the
   repository. Add others (one regular expression per line) to the untracked `docs-deny.local.txt`. (M21)
-- **Program icon, before 0.1.0:** a picture is needed (square PNG, at least 256 × 256, better 1024 × 1024; own work or
-  free to publish under MIT; nothing from the private world). Then: keep the source in the repo, set it in
-  `electron-builder.yml`, and let `release:dry` assert that `Demiurg.exe` carries it and that the source is large
-  enough. Until then the app and the installer show Electron's default icon. (M22, M28)
 - **Any time, look at the Karte tab on a refined world with a few countries painted:** are borders in 14 km steps
   good enough, or is smoothed (anti-aliased) border drawing still wanted? Also not built: coarsening a world, a
   grid of its own per layer. And: refining flattens small painted islands (one 30 km dab of 100 m land keeps a
